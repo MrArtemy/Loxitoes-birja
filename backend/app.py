@@ -5,7 +5,7 @@ import hashlib, secrets, sqlite3, os, re, time
 from pathlib import Path
 from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
-from fastapi.responses import FileResponse
+from pages import files_for_site
 from fastapi.middleware.cors import CORSMiddleware
 
 root = Path(__file__).resolve().parent
@@ -429,11 +429,14 @@ def stats(u=me):
         total(budget) FILTER(WHERE status='completed') turnover,round(total(budget) FILTER(WHERE guarded AND status='completed')*0.07,2) commission
         FROM deals JOIN orders ON job=orders.id""").fetchone())
 
-@app.get('/')
-@app.get('/{file}')
-def page(r:Request,file:str=''):
-    if not file:
-        file='admin.html' if r.state.admin else 'user.html'
-    valid=['style.css','api.js','deal.html','logo.svg']+(['admin.html','admin.js'] if r.state.admin else ['user.html','seller.html','market.js','contract.html','contract.js'])
-    check(file in valid,'Нет страницы',404)
-    return FileResponse(root.parent/'frontend'/file)
+# Страницы и ресурсы подключаем последними, после маршрутов API.
+
+
+
+@app.get('/{file:path}')
+def page(r: Request, file: str):
+    url = '/' + file
+    body = files_for_site(r.state.admin, only=url).get(url)
+    check(body is not None, 'Нет страницы', 404)
+    types = {'.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml'}
+    return Response(body, media_type=types.get(Path(file).suffix, 'text/html'))

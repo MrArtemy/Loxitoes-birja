@@ -6,3 +6,5 @@ runtime/
 .DS_Store
 .env
 *.log
+
+cloud/*/worker/index.js

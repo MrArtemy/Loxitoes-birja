@@ -1,0 +1,44 @@
+"""Карта адресов. Локальный сервер и облачная сборка используют один шаблон."""
+from pathlib import Path
+
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+MARKET = ["pages/market.js", "catalog/ideas.js", "catalog/tools.js", "catalog/editor.js"]
+PUBLIC = {
+    "/": MARKET,
+    "/user.html": MARKET,
+    "/seller.html": MARKET,
+    "/contract.html": ["pages/contract.js"],
+    "/deal.html": ["pages/deal.js"],
+}
+ADMIN = {
+    "/": ["pages/admin.js"],
+    "/admin.html": ["pages/admin.js"],
+    "/deal.html": ["pages/deal.js"],
+}
+
+
+def files_for_site(admin=False, hosted=False, only=None):
+    """Отдаём только явно перечисленные файлы. Код демо остаётся на компьютере."""
+    routes = ADMIN if admin else PUBLIC
+    common = ["shared/ui.js", "shared/account.js"]
+    if not hosted:
+        common.append("shared/demo.js")
+    if not admin:
+        common.extend(["shared/notifications.js", "pages/guarantor.js"])
+
+    html = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    html = html.replace("{{hosted}}", "yes" if hosted else "no")
+    html = html.replace("{{admin}}", "yes" if admin else "no")
+    files = {"logo.svg", "style.css"}
+    result = {}
+    for url, page in routes.items():
+        scripts = common + page + ["app.js"]
+        files.update(scripts)
+        tags = "\n".join(f'<script src="/{name}"></script>' for name in scripts)
+        result[url] = html.replace("<!-- scripts -->", tags)
+
+    for name in sorted(files):
+        if only is not None and only != "/" + name:
+            continue
+        result["/" + name] = (FRONTEND / name).read_text(encoding="utf-8")
+    return result
