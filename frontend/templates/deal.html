@@ -1,0 +1,49 @@
+<template id="tpl-deal">
+  <a href="/">В кабинет</a>
+  <h1>{{title}}</h1>
+  <div class="grid">
+    <section class="card">
+      <small>Демо-сделка № {{id}} · {{status}}</small>
+      <progress max="4" value="{{step}}"></progress>
+      <h2>{{heading}}</h2>
+      <p>
+        Заказчик — {{company}}
+        <br />
+        Исполнитель — {{specialist}}
+      </p>
+      {{amounts}}
+      <h3>{{mode}}</h3>
+      {{terms}} {{promo}}
+      <p>Учебная симуляция без денежных переводов. Документ не является чеком ФНС.</p>
+      <div class="wrap">{{buttons}}</div>
+    </section>
+    <section class="card chat">
+      <h2>Чат сделки</h2>
+      <p class="hint">
+        Чат доступен обоим участникам и администратору даже без спора. Не отправляйте пароли и
+        данные карт.
+      </p>
+      <div id="messages"></div>
+      <form>
+        <label>
+          Сообщение
+          <input name="body" maxlength="2000" required />
+        </label>
+        <button>Отправить</button>
+      </form>
+    </section>
+  </div>
+</template>
+
+<template id="tpl-terms">
+  <p>{{text}}</p>
+  <small>Согласовано {{accepted}} UTC</small>
+</template>
+
+<template id="tpl-message">
+  <p>
+    <b>{{name}}</b>
+    <br />
+    {{body}}
+  </p>
+</template>

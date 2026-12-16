@@ -35,7 +35,14 @@ def files_for_site(admin=False, hosted=False, only=None):
         scripts = common + page + ["app.js"]
         files.update(scripts)
         tags = "\n".join(f'<script src="/{name}"></script>' for name in scripts)
-        result[url] = html.replace("<!-- scripts -->", tags)
+        # У каждого экрана свой HTML с таким же именем, как у JS.
+        templates = []
+        for script in scripts:
+            path = FRONTEND / "templates" / (Path(script).stem + ".html")
+            if path.exists():
+                templates.append(path.read_text(encoding="utf-8"))
+        page_html = html.replace("<!-- templates -->", "\n".join(templates))
+        result[url] = page_html.replace("<!-- scripts -->", tags)
 
     for name in sorted(files):
         if only is not None and only != "/" + name:

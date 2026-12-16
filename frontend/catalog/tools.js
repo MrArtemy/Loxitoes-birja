@@ -17,7 +17,21 @@ actions.compare = () => {
   const selected = jobs.filter((j) => chosen.includes(j.id))
   modal(
     'Сравнение заказов',
-    `<div id="compare">${selected.map((j) => `<section class="idea"><h3>${esc(j.title)}</h3><div>${esc(j.company)}</div><p>Бюджет <b>${rub(j.budget)}</b><br>С гарантом <b>${rub(j.budget * 0.93)}</b>${isWorker() ? '<br>Совпадение ' + j.match_score + '%' : ''}</p><div>${esc(j.skills)}</div>${btn('К заказу', 'showJob:' + j.id)}</section>`).join('')}</div>`,
+    view('compare', {
+      items: selected
+        .map((j) =>
+          view('compareItem', {
+            title: esc(j.title),
+            company: esc(j.company),
+            budget: rub(j.budget),
+            net: rub(j.budget * 0.93),
+            match: isWorker() ? '<br>Совпадение ' + j.match_score + '%' : '',
+            skills: esc(j.skills),
+            action: btn('К заказу', 'showJob:' + j.id),
+          }),
+        )
+        .join(''),
+    }),
   )
 }
 actions.showJob = (id) => {
@@ -32,18 +46,15 @@ actions.showJob = (id) => {
 }
 actions.rate = (id) => {
   const j = jobs.find((x) => x.id === +id)
-  modal(
-    'Сколько за час?',
-    `<h3>${esc(j.title)}</h3><p>Бюджет ${rub(j.budget)}</p><label>Часов на работу<input type="number" step="0.5" id="hours" min="0.5" value="8"></label><label>Мои расходы, ₽<input type="number" min="0" id="expenses" value="0"></label><div id="estimate" aria-live="polite"></div>`,
-  )
+  modal('Сколько за час?', view('rate', { title: esc(j.title), budget: rub(j.budget) }))
   const calc = () => {
     const h = +$('#hours').value,
       e = +$('#expenses').value
     $('#estimate').innerHTML =
       h > 0 && e >= 0
         ? [
-            ['Напрямую', 1],
-            ['С гарантом', 0.93],
+            ['Напрямую · 2%', 0.98],
+            ['С гарантом · 7%', 0.93],
           ]
             .map(
               ([k, v]) =>
@@ -63,8 +74,19 @@ actions.alerts = () => {
   if (!user) return actions.auth('register')
   modal(
     'Подписки',
-    `<p>Уведомим на сайте, когда появится подходящий заказ.</p><form>${field('Слово или фраза', 'term', $('#q').value || $('#direction').value)}${field('Бюджет от, ₽', 'min', $('#min').value || '0', 'text')}<button class="primary">Подписаться</button></form>
- ${prefs.alerts.map((x, i) => `<div class="row savedTerm">${esc(x.term)} · от ${rub(x.min_budget)} ${btn('Удалить', 'unfollow:' + i, 'plain')}</div>`).join('')}`,
+    view('alerts', {
+      term: field('Слово или фраза', 'term', $('#q').value || $('#direction').value),
+      budget: field('Бюджет от, ₽', 'min', $('#min').value || '0', 'text'),
+      subscriptions: prefs.alerts
+        .map((x, i) =>
+          view('subscription', {
+            term: esc(x.term),
+            minimum: rub(x.min_budget),
+            remove: btn('Удалить', 'unfollow:' + i, 'plain'),
+          }),
+        )
+        .join(''),
+    }),
   )
   form($('dialog form'), async (data) => {
     prefs = await api('/preferences', { term: data.term, min: Number(data.min.replace(/\s/g, '')) })

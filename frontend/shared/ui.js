@@ -8,6 +8,12 @@ const esc = (v) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+// Берём разметку из templates/*.html и заменяем {{имя}}.
+// Текст от пользователя сначала пропускаем через esc(), готовые кнопки вставляем как HTML.
+function view(name, values = {}) {
+  const html = document.getElementById('tpl-' + name).innerHTML
+  return html.replace(/{{(\w+)}}/g, (_, key) => values[key] ?? '').trim()
+}
 const rub = (n) => Number(n).toLocaleString('ru-RU') + ' ₽'
 const roles = { user: 'Исполнитель', seller: 'Заказчик', admin: 'Администратор' }
 const states = {

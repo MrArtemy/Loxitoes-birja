@@ -1,0 +1,29 @@
+<template id="tpl-idea">
+  <section class="idea">
+    <small>{{icon}}{{sector}}</small>
+    <h3>{{title}}</h3>
+    <div class="wrap">{{action}}{{follow}}</div>
+  </section>
+</template>
+
+<template id="tpl-suggest">
+  <section class="card">
+    <small>{{sector}}</small>
+    <h2>Пока нет заказов</h2>
+    <p>Получайте уведомления по теме «{{name}}».</p>
+    {{action}}
+    <button type="button" class="plain" data-action="allIdeas">Все идеи</button>
+  </section>
+</template>
+
+<template id="tpl-draw">
+  <section class="draw">
+    <small>{{icon}}{{sector}}</small>
+    <h2>{{title}}</h2>
+    <div class="wrap">{{skills}}</div>
+  </section>
+  <div class="wrap draw-buttons">
+    {{action}}
+    <button type="button" class="" data-action="surprise">Ещё идея</button>
+  </div>
+</template>

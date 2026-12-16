@@ -4,9 +4,7 @@ const bellIcon =
 function notifications() {
   const box = document.createElement('div')
   box.className = 'mailbox'
-  box.innerHTML = `<button id="bell" aria-label="Уведомления" aria-expanded="false" aria-controls="inbox">${bellIcon}<i hidden></i></button>
- <section id="inbox" hidden><div class="row"><h3>Уведомления</h3>${btn('Прочитать все', 'readAll', 'plain')}</div>
- <div id="events"></div><div id="connection">Подключение…</div></section>`
+  box.innerHTML = view('bell', { icon: bellIcon })
   $('.right').prepend(box)
   const bell = $('#bell'),
     panel = $('#inbox'),
@@ -35,8 +33,19 @@ function notifications() {
   let latest = null,
     stream
   const baseTitle = () => document.title.replace(/^\(\d+\) /, '')
-  const row = (x) => `<button class="event ${x.seen ? '' : 'unread'}" data-action="event:${x.id}">
- <strong>${esc(x.title)}</strong><div>${esc(x.body)}</div><time>${new Date(x.sent.replace(' ', 'T') + 'Z').toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time></button>`
+  const row = (x) =>
+    view('event', {
+      state: x.seen ? '' : 'unread',
+      id: x.id,
+      title: esc(x.title),
+      body: esc(x.body),
+      time: new Date(x.sent.replace(' ', 'T') + 'Z').toLocaleString('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    })
   let items = []
   actions.readAll = async () => {
     if (latest) await api('/notifications/read', { id: latest, all: true })

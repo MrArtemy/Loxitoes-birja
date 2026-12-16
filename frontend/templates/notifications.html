@@ -1,0 +1,22 @@
+<template id="tpl-bell">
+  <button id="bell" aria-label="Уведомления" aria-expanded="false" aria-controls="inbox">
+    {{icon}}
+    <i hidden></i>
+  </button>
+  <section id="inbox" hidden>
+    <div class="row">
+      <h3>Уведомления</h3>
+      <button type="button" class="plain" data-action="readAll">Прочитать все</button>
+    </div>
+    <div id="events"></div>
+    <div id="connection">Подключение…</div>
+  </section>
+</template>
+
+<template id="tpl-event">
+  <button class="event {{state}}" data-action="event:{{id}}">
+    <strong>{{title}}</strong>
+    <div>{{body}}</div>
+    <time>{{time}}</time>
+  </button>
+</template>

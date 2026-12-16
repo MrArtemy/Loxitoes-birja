@@ -29,39 +29,46 @@ async function contractPage() {
     return
   }
   main.innerHTML = '<h1>Контракт</h1><a href="/">Вернуться в кабинет</a>'
+  // Старые контракты без сохранённой ставки остаются на прежних условиях.
+  function rate(guarded) {
+    if (proposal) return proposal.fee_rate ?? (proposal.guarded ? 7 : 0)
+    return guarded ? 7 : 2
+  }
   const mine = proposal?.author === user.id
   modal(
     proposal ? (mine ? 'Ждём ответа' : 'Проверьте контракт') : 'Составить контракт',
-    `
- <form id="contract">
- <div class="summary"><small>Заказ № ${job}</small><h3>${esc(order.title)}</h3>
- <div>${esc(order.company)} → ${esc(person)}</div></div>
- ${
-   proposal
-     ? `<section><b>Результат и срок</b><p>${esc(proposal.terms)}</p></section>`
-     : `<label>Результат и срок<textarea name="terms" required maxlength="3000" placeholder="Что передать, когда и как проверить результат">${esc(order.description)}</textarea></label>`
- }
- <section class="modes">
- ${[true, false]
-   .filter((on) => !proposal || on === Boolean(proposal.guarded))
-   .map(
-     (on) => `<label>
- <input type="radio" name="guard" value="${on ? 'on' : 'off'}" ${on || proposal ? 'checked' : ''}>
- <div><b>${on ? 'Гарант loxito · 7%' : 'Прямой расчёт · 0%'}</b>
- <div>${on ? 'Резерв до начала работ и арбитраж при споре.' : 'Стороны рассчитываются сами. Без резерва и арбитража.'}</div></div></label>`,
-   )
-   .join('')}
- </section>
- <div id="totals" aria-live="polite"></div>
- <div class="hint">Учебный контракт. Подтверждение фиксирует условия на платформе. Платежи и электронная подпись не подключены.</div>
- ${mine ? '' : `<label class="agree"><input required type="checkbox"> Я согласен с условиями и способом расчёта</label>`}
- <div class="wrap">${proposal ? btn(mine ? 'Отозвать' : 'Отклонить', 'decline') : ''}${mine ? '' : `<button class="primary">${proposal ? 'Подтвердить контракт' : 'Отправить контракт'}</button>`}</div>
- </form>`,
+    view('contract', {
+      job,
+      title: esc(order.title),
+      company: esc(order.company),
+      person: esc(person),
+      terms: proposal
+        ? view('conditions', { text: esc(proposal.terms) })
+        : view('writeTerms', { description: esc(order.description) }),
+      modes: [true, false]
+        .filter((on) => !proposal || on === Boolean(proposal.guarded))
+        .map((on) =>
+          view('method', {
+            value: on ? 'on' : 'off',
+            label: (on ? 'Гарант loxito' : 'Прямой расчёт') + ' · ' + rate(on) + '%',
+            description: on
+              ? 'Резерв до начала работ и арбитраж при споре.'
+              : 'Стороны рассчитываются сами. Без резерва и арбитража.',
+          }),
+        )
+        .join(''),
+      consent: mine ? '' : view('consent'),
+      decline: proposal ? btn(mine ? 'Отозвать' : 'Отклонить', 'decline') : '',
+      submit: mine
+        ? ''
+        : view('submit', { title: proposal ? 'Подтвердить контракт' : 'Отправить контракт' }),
+    }),
   )
   dialog.onclose = back
   const el = $('#contract')
+  el.querySelector('input[name=guard]').checked = true
   function update() {
-    const fee = el.elements.guard.value === 'on' ? (order.budget * 7) / 100 : 0
+    const fee = (order.budget * rate(el.elements.guard.value === 'on')) / 100
     $('#totals').innerHTML = [
       ['Бюджет', order.budget],
       ['Комиссия', fee],

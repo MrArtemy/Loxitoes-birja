@@ -153,9 +153,18 @@ function showPatterns(rows) {
     '<div class="ideas">' +
     rows
       .slice(0, pageSize)
-      .map(
-        (x) => `<section class="idea"><small>${icon(x.sector)}${x.sector}</small><h3>${x.title}</h3>
- <div class="wrap">${btn(seller ? 'Взять за основу' : 'Найти заказы', 'idea:' + patterns.indexOf(x), 'plain')}${!user ? btn('Разместить', 'template:' + patterns.indexOf(x), 'plain') : ''}</div></section>`,
+      .map((x) =>
+        view('idea', {
+          icon: icon(x.sector),
+          sector: x.sector,
+          title: x.title,
+          action: btn(
+            seller ? 'Взять за основу' : 'Найти заказы',
+            'idea:' + patterns.indexOf(x),
+            'plain',
+          ),
+          follow: !user ? btn('Разместить', 'template:' + patterns.indexOf(x), 'plain') : '',
+        }),
       )
       .join('') +
     '</div>'
@@ -169,8 +178,15 @@ actions.idea = (i) => {
   $('#q').value = ''
   actions.tab('orders')
   if (!jobs.some((j) => !j.status && matchesDirection(j, x.sector))) {
-    $('#list').innerHTML =
-      `<section class="card"><small>${x.sector}</small><h2>Пока нет заказов</h2><p>Получайте уведомления по теме «${x.sector}».</p>${btn(user ? 'Подписаться' : 'Войти и подписаться', user ? 'alerts' : 'followAfterLogin', 'primary')} ${btn('Все идеи', 'allIdeas', 'plain')}</section>`
+    $('#list').innerHTML = view('suggest', {
+      sector: x.sector,
+      name: x.sector,
+      action: btn(
+        user ? 'Подписаться' : 'Войти и подписаться',
+        user ? 'alerts' : 'followAfterLogin',
+        'primary',
+      ),
+    })
   }
   $('.heading').scrollIntoView()
 }
@@ -220,8 +236,13 @@ actions.surprise = () => {
   pool.splice(pool.indexOf(i), 1)
   modal(
     'Идея для проекта',
-    `<section class="draw"><small>${icon(x.sector)}${x.sector}</small><h2>${x.title}</h2><div class="wrap">${tags(x.skills)}</div></section>
- <div class="wrap draw-buttons">${btn(seller ? 'Взять за основу' : 'Найти заказы', 'choose:' + i, 'primary')}${btn('Ещё идея', 'surprise')}</div>`,
+    view('draw', {
+      icon: icon(x.sector),
+      sector: x.sector,
+      title: x.title,
+      skills: tags(x.skills),
+      action: btn(seller ? 'Взять за основу' : 'Найти заказы', 'choose:' + i, 'primary'),
+    }),
   )
 }
 actions.choose = (i) => {

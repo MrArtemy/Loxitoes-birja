@@ -5,7 +5,7 @@ import hashlib, secrets, sqlite3, os, re, time
 from pathlib import Path
 from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
-from pages import files_for_site
+from pages import PUBLIC, files_for_site
 from fastapi.middleware.cors import CORSMiddleware
 
 root = Path(__file__).resolve().parent
@@ -32,6 +32,7 @@ def password(value, salt):
 def init_db():
     with connection() as c:
         c.executescript("""
+        CREATE TABLE IF NOT EXISTS visits(day TEXT PRIMARY KEY, views INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,salt TEXT,pw TEXT,role TEXT,skills TEXT,rating REAL DEFAULT 0,verified INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0,bio TEXT DEFAULT '');
         CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,seller INTEGER,title TEXT,description TEXT,budget INTEGER,skills TEXT);
         CREATE TABLE IF NOT EXISTS applications(job INTEGER,worker INTEGER,PRIMARY KEY(job,worker));
@@ -47,8 +48,8 @@ def init_db():
         """)
         # Обновляем существующие базы без сброса заказов.
         extra={'orders':["phone TEXT DEFAULT ''"],
-               'applications':['applied INTEGER DEFAULT 1','author INTEGER','terms TEXT','guarded INTEGER','version TEXT'],
-               'deals':['guarded INTEGER DEFAULT 1',"terms TEXT DEFAULT ''",'accepted TEXT']}
+               'applications':['applied INTEGER DEFAULT 1','author INTEGER','terms TEXT','guarded INTEGER','version TEXT','fee_rate INTEGER'],
+               'deals':['guarded INTEGER DEFAULT 1',"terms TEXT DEFAULT ''",'accepted TEXT','fee_rate INTEGER']}
         for table, columns in extra.items():
             existing={row['name'] for row in c.execute(f'PRAGMA table_info({table})')}
             for column in columns:
@@ -348,9 +349,9 @@ def propose(job:int,worker:int,data:dict,u=me):
         check(c.execute("SELECT id FROM users WHERE id=? AND role='user' AND blocked=0",(worker,)).fetchone())
         if u['id']==order['seller']:
             c.execute('INSERT OR IGNORE INTO applications(job,worker,applied) VALUES(?,?,0)',(job,worker))
-        changed=c.execute("""UPDATE applications SET author=?,terms=?,guarded=?,version=?
+        changed=c.execute("""UPDATE applications SET author=?,terms=?,guarded=?,fee_rate=?,version=?
            WHERE job=? AND worker=? AND author IS NULL AND (applied OR ?=?)""",
-           (u['id'],field(data,'terms',3000),data['guarded'],secrets.token_hex(12),job,worker,u['id'],order['seller']))
+           (u['id'],field(data,'terms',3000),data['guarded'],7 if data['guarded'] else 2,secrets.token_hex(12),job,worker,u['id'],order['seller']))
         check(changed.rowcount,'Обновите список предложений',409)
         recipient=worker if u['id']==order['seller'] else order['seller']
         notify(c,recipient,'Новый контракт',u,order,f'/contract.html?job={job}&worker={worker}')
@@ -368,16 +369,17 @@ def deal(job:int,worker:int,data:dict,u=me):
         if data.get('decline') is True:
             title='Контракт отозван' if a['author']==u['id'] else 'Контракт отклонён'
             notify(c,recipient,title,u,order,'/')
-            c.execute('UPDATE applications SET author=NULL,terms=NULL,guarded=NULL,version=NULL WHERE job=? AND worker=?',(job,worker))
+            c.execute('UPDATE applications SET author=NULL,terms=NULL,fee_rate=NULL,guarded=NULL,version=NULL WHERE job=? AND worker=?',(job,worker))
             return
         check(a['author']!=u['id'] and data.get('accept') is True)
-        deal_id=c.execute("""INSERT INTO deals(job,worker,status,guarded,terms,accepted)
-          VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)""",(job,worker,'created' if a['guarded'] else 'in_progress',a['guarded'],a['terms'])).lastrowid
+        deal_id=c.execute("""INSERT INTO deals(job,worker,status,guarded,terms,fee_rate,accepted)
+          VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)""",(job,worker,'created' if a['guarded'] else 'in_progress',a['guarded'],a['terms'],a['fee_rate'])).lastrowid
         notify(c,recipient,'Контракт принят',u,order,f'/deal.html?id={deal_id}')
         return deal_id
 
 query="""SELECT d.*,o.title,o.seller,o.budget,w.name specialist,s.name company,
-round(o.budget*0.07*d.guarded,2) fee,round(o.budget*(1-0.07*d.guarded),2) payout FROM deals d JOIN orders o ON d.job=o.id
+CASE WHEN d.status='refunded' THEN 0 ELSE o.budget*coalesce(d.fee_rate,7*d.guarded)/100.0 END fee,
+ CASE WHEN d.status='refunded' THEN 0 ELSE o.budget*(100-coalesce(d.fee_rate,7*d.guarded))/100.0 END payout FROM deals d JOIN orders o ON d.job=o.id
 JOIN users w ON w.id=d.worker JOIN users s ON s.id=o.seller"""
 
 @app.get('/deals')
@@ -424,10 +426,19 @@ def send(i:int,data:dict,u=me):
 def stats(u=me):
     check(u['role']=='admin')
     with connection() as c:
-        return dict(c.execute("""SELECT (SELECT count(*) FROM users) users,(SELECT count(*) FROM orders) orders,
-        count(*) deals,total(status='disputed') disputes,total(budget) FILTER(WHERE guarded AND status IN ('frozen','in_progress','disputed')) escrow,
-        total(budget) FILTER(WHERE status='completed') turnover,round(total(budget) FILTER(WHERE guarded AND status='completed')*0.07,2) commission
+        totals = dict(c.execute("""SELECT (SELECT count(*) FROM users WHERE role!='admin') users,
+        (SELECT count(*) FROM orders) orders,
+        (SELECT count(*) FROM applications WHERE applied=1) responses,
+        count(*) deals,total(status='completed') completed,total(status='disputed') disputes,
+        total(status='refunded') refunds,
+        total(budget) FILTER(WHERE guarded AND status IN ('frozen','in_progress','disputed')) escrow,
+        total(budget) FILTER(WHERE status='completed') turnover,
+        round(total(budget*coalesce(fee_rate,7*guarded)) FILTER(WHERE status='completed')/100.0,2) commission
         FROM deals JOIN orders ON job=orders.id""").fetchone())
+        totals['week'] = c.execute("""WITH RECURSIVE week(day) AS (
+          SELECT date('now','-6 day') UNION ALL SELECT date(day,'+1 day') FROM week WHERE day<date('now')
+        ) SELECT day,coalesce(views,0) views FROM week LEFT JOIN visits USING(day) ORDER BY day""").fetchall()
+        return totals
 
 # Страницы и ресурсы подключаем последними, после маршрутов API.
 
@@ -436,6 +447,13 @@ def stats(u=me):
 @app.get('/{file:path}')
 def page(r: Request, file: str):
     url = '/' + file
+    if not r.state.admin and url in PUBLIC:
+        try:
+            with connection() as c:
+                c.execute("""INSERT INTO visits(day,views) VALUES(date('now'),1)
+            ON CONFLICT(day) DO UPDATE SET views=views+1""")
+        except sqlite3.Error:
+            pass  # Сбой счётчика не должен мешать загрузке страницы.
     body = files_for_site(r.state.admin, only=url).get(url)
     check(body is not None, 'Нет страницы', 404)
     types = {'.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml'}

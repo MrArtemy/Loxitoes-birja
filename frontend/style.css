@@ -1593,3 +1593,16 @@ select {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Обзор для администратора */
+.week > div {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.week progress { width: 100%; margin: 0; }
+.metrics h2 { overflow-wrap: anywhere; }
+#allDeals { max-height: 60vh; overflow: auto; margin: 16px 0; }
+#guide { margin: 0 0 14px; }

@@ -58,7 +58,15 @@ async function route(r, env) {
     p = url.pathname,
     m = r.method,
     h = r.headers
-  if (m === 'GET' && assets[p]) return asset(p)
+  if (m === 'GET' && assets[p]) {
+    if (p === '/' || p.endsWith('.html')) {
+      try {
+        await env.DB.prepare(`INSERT INTO visits(day,views) VALUES(date('now'),1)
+            ON CONFLICT(day) DO UPDATE SET views=views+1`).bind().run()
+      } catch { console.warn('Не удалось записать просмотр') }
+    }
+    return asset(p)
+  }
   const admin = Boolean(env.LOXITO_SERVICE && h.get('x-loxito-service') === env.LOXITO_SERVICE)
   const raw = (h.get('cookie') || '').match(/(?:^|; *)__Host-loxito=([a-f0-9]{64})(?:;|$)/)?.[1]
   const token = raw ? await digest(raw) : null
@@ -434,15 +442,16 @@ async function route(r, env) {
       check(typeof b.guarded === 'boolean')
       const res = await db.batch([
         stmt(
-          `INSERT INTO applications(job,worker,author,terms,guarded,version)
-     SELECT ?,?,?,?,?,? WHERE (?=1 OR EXISTS(SELECT 1 FROM applications WHERE job=? AND worker=? AND applied=1))
+          `INSERT INTO applications(job,worker,author,terms,guarded,fee_rate,version)
+     SELECT ?,?,?,?,?,?,? WHERE (?=1 OR EXISTS(SELECT 1 FROM applications WHERE job=? AND worker=? AND applied=1))
      AND NOT EXISTS(SELECT 1 FROM deals WHERE job=?) AND EXISTS(SELECT 1 FROM orders WHERE id=?)
-     ON CONFLICT(job,worker) DO UPDATE SET author=excluded.author,terms=excluded.terms,guarded=excluded.guarded,version=excluded.version WHERE author IS NULL`,
+     ON CONFLICT(job,worker) DO UPDATE SET author=excluded.author,terms=excluded.terms,guarded=excluded.guarded,fee_rate=excluded.fee_rate,version=excluded.version WHERE author IS NULL`,
           job,
           w,
           id,
           field('terms', 3000),
           +b.guarded,
+          b.guarded ? 7 : 2,
           crypto.randomUUID(),
           +owner,
           job,
@@ -459,7 +468,7 @@ async function route(r, env) {
     if (b.decline) {
       await db.batch([
         stmt(
-          'UPDATE applications SET author=NULL,version=NULL,terms=NULL,guarded=NULL WHERE job=? AND worker=? AND version=? AND NOT EXISTS(SELECT 1 FROM deals WHERE job=?)',
+          'UPDATE applications SET author=NULL,version=NULL,terms=NULL,fee_rate=NULL,guarded=NULL WHERE job=? AND worker=? AND version=? AND NOT EXISTS(SELECT 1 FROM deals WHERE job=?)',
           job,
           w,
           version,
@@ -472,8 +481,8 @@ async function route(r, env) {
     check(b.accept === true)
     const res = await db.batch([
       stmt(
-        `INSERT OR IGNORE INTO deals(job,worker,status,guarded,terms)
-   SELECT job,worker,CASE WHEN guarded THEN 'created' ELSE 'in_progress' END,guarded,terms FROM applications WHERE job=? AND worker=? AND version=? AND author!=?`,
+        `INSERT OR IGNORE INTO deals(job,worker,status,guarded,terms,fee_rate)
+   SELECT job,worker,CASE WHEN guarded THEN 'created' ELSE 'in_progress' END,guarded,terms,fee_rate FROM applications WHERE job=? AND worker=? AND version=? AND author!=?`,
         job,
         w,
         version,
@@ -488,15 +497,25 @@ async function route(r, env) {
     check(res[0].meta.changes, 'Контракт уже закрыт или устарел', 409)
     return json(res[0].meta.last_row_id)
   }
-  if (p === '/admin/stats' && admin)
-    return json(
-      await one(
-        `SELECT (SELECT count(*) FROM users) users,(SELECT count(*) FROM orders) orders,count(*) deals,total(status='disputed') disputes,total(budget) FILTER(WHERE guarded AND status IN ('frozen','in_progress','disputed')) escrow,total(budget) FILTER(WHERE status='completed') turnover,round(total(budget) FILTER(WHERE guarded AND status='completed')*0.07,2) commission FROM deals JOIN orders ON job=orders.id`,
-      ),
-    )
+  if (p === '/admin/stats' && admin) {
+    const totals = await one(`SELECT (SELECT count(*) FROM users WHERE role!='admin') users,
+        (SELECT count(*) FROM orders) orders,
+        (SELECT count(*) FROM applications WHERE applied=1) responses,
+        count(*) deals,total(status='completed') completed,total(status='disputed') disputes,
+        total(status='refunded') refunds,
+        total(budget) FILTER(WHERE guarded AND status IN ('frozen','in_progress','disputed')) escrow,
+        total(budget) FILTER(WHERE status='completed') turnover,
+        round(total(budget*coalesce(fee_rate,7*guarded)) FILTER(WHERE status='completed')/100.0,2) commission
+        FROM deals JOIN orders ON job=orders.id`)
+    const week = await all(`WITH RECURSIVE week(day) AS (
+          SELECT date('now','-6 day') UNION ALL SELECT date(day,'+1 day') FROM week WHERE day<date('now')
+        ) SELECT day,coalesce(views,0) views FROM week LEFT JOIN visits USING(day) ORDER BY day`)
+    return json({ ...totals, week })
+  }
   if (section === 'deals') {
     const rows = await all(
-      `SELECT d.*,o.title,o.seller,o.budget,w.name specialist,s.name company,round(o.budget*0.07*d.guarded,2) fee,round(o.budget*(1-0.07*d.guarded),2) payout FROM deals d JOIN orders o ON d.job=o.id JOIN users w ON w.id=d.worker JOIN users s ON s.id=o.seller WHERE ? OR ? IN (seller,worker) ORDER BY d.id DESC`,
+      `SELECT d.*,o.title,o.seller,o.budget,w.name specialist,s.name company,CASE WHEN d.status='refunded' THEN 0 ELSE o.budget*coalesce(d.fee_rate,7*d.guarded)/100.0 END fee,
+ CASE WHEN d.status='refunded' THEN 0 ELSE o.budget*(100-coalesce(d.fee_rate,7*d.guarded))/100.0 END payout FROM deals d JOIN orders o ON d.job=o.id JOIN users w ON w.id=d.worker JOIN users s ON s.id=o.seller WHERE ? OR ? IN (seller,worker) ORDER BY d.id DESC`,
       +admin,
       id,
     )

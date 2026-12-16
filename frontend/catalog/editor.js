@@ -5,26 +5,12 @@ actions.new = () => {
   const draft = JSON.parse(sessionStorage.getItem(key) || '{}')
   modal(
     'Создать заказ',
-    `<form id="editor" novalidate>
- <section class="brief">
- <label>Название заказа<input autofocus name="title" maxlength="200" placeholder="Например, сверстать сайт студии"></label>
- <label>Описание задачи<textarea name="description" maxlength="3000" placeholder="Что нужно сделать? Укажите требования, срок и результат, который хотите получить."></textarea></label>
- <label>Навыки<input name="skills" maxlength="200" placeholder="Введите через запятую или выберите ниже"></label>
- <div class="wrap suggestions">${['Дизайн', 'Монтаж', 'Тексты', 'Съёмка', 'Excel', 'Ремонт', 'Доставка', 'Обучение'].map((x) => btn(x, 'skill:' + x)).join('')}</div>
- </section>
- <section class="cost">
- <label>Бюджет заказа, ₽<input inputmode="numeric" name="budget" maxlength="14" placeholder="50 000"></label>
- <label>Телефон для откликов<input type="tel" name="phone" maxlength="32" placeholder="+7 (___) ___-__-__"></label>
- <div class="hint">Номер увидят все откликнувшиеся. Для учебных заказов используйте тестовый номер.</div>
- <div class="row">С гарантом · 7% <b id="fee"></b></div>
- <div class="row">Исполнителю <b id="net"></b></div>
- <hr>
- <h3 class="guard-title">${shield} Гарант loxito</h3>
- <p>Бюджет в резерве до приёмки. При возврате комиссия не взимается. Учебный режим.</p>
- <a class="guard-link" id="calcLink" href="/user.html?from=editor#guarantor">Рассчитать выплату</a>
- </section>
- <div class="editor-bottom"><div id="feedback" aria-live="polite"></div>${btn('Очистить', 'clearDraft', 'plain')}<button class="primary">Опубликовать заказ</button></div>
- </form>`,
+    view('editor', {
+      skills: ['Дизайн', 'Монтаж', 'Тексты', 'Съёмка', 'Excel', 'Ремонт', 'Доставка', 'Обучение']
+        .map((x) => btn(x, 'skill:' + x))
+        .join(''),
+      shield,
+    }),
   )
   const el = $('#editor'),
     f = el.elements

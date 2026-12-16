@@ -1,0 +1,46 @@
+<template id="tpl-signin">
+  <form class="signin">
+    {{registration}}
+    <label>
+      Электронная почта
+      <input type="email" name="email" autocomplete="email" required />
+    </label>
+    <label>
+      Пароль от 8 символов
+      <input
+        name="password"
+        type="password"
+        minlength="8"
+        maxlength="128"
+        autocomplete="{{autocomplete}}"
+        required
+      />
+      <button type="button" class="plain reveal" data-action="reveal">Показать пароль</button>
+    </label>
+    <button class="primary">{{submit}}</button>
+  </form>
+  {{switchMode}}
+</template>
+<template id="tpl-registration">
+  <label>
+    Ваша роль
+    <select name="role">
+      <option value="user">Исполнитель — ищу работу</option>
+      <option value="seller">Заказчик — даю задание</option>
+    </select>
+  </label>
+  <label>
+    Имя или компания
+    <input name="name" maxlength="70" required />
+  </label>
+</template>
+<template id="tpl-header">
+  <nav>
+    <a class="brand" href="/">
+      <img width="36" height="36" alt="" src="/logo.svg" />
+      loxito
+    </a>
+    {{links}}
+    <div class="right">{{account}}</div>
+  </nav>
+</template>

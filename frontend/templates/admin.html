@@ -1,0 +1,74 @@
+<template id="tpl-dashboard">
+  <div class="row">
+    <h1>Обзор биржи</h1>
+    <button data-action="refresh">Обновить</button>
+  </div>
+  <div class="metrics">{{metrics}}</div>
+  <p class="hint">
+    Учебные суммы. Комиссия учитывается только после завершения сделки. Реальных списаний нет.
+  </p>
+  <section class="card">
+    <h2>Просмотры за 7 дней · {{views}}</h2>
+    <div class="week">{{chart}}</div>
+    <small>Открытия страниц биржи, включая повторные. Дни по UTC.</small>
+  </section>
+  <h2>Арбитраж</h2>
+  {{disputes}}
+  <h2>Сделки и чаты</h2>
+  <label>
+    Поиск по номеру, названию или участнику
+    <input id="dealSearch" type="search" placeholder="Например, дизайн" />
+  </label>
+  <div id="allDeals"></div>
+  <h2>Аккаунты</h2>
+  <label>
+    Имя или почта
+    <input type="search" id="userSearch" placeholder="Найти пользователя" />
+  </label>
+  <section class="card scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Имя</th>
+          <th>Почта</th>
+          <th>Роль</th>
+          <th>Проверка</th>
+          <th>Доступ</th>
+        </tr>
+      </thead>
+      <tbody id="accounts"></tbody>
+    </table>
+  </section>
+</template>
+<template id="tpl-metric">
+  <section class="card">
+    {{title}}
+    <h2>{{value}}</h2>
+  </section>
+</template>
+<template id="tpl-day">
+  <div>
+    <small>{{date}}</small>
+    <progress max="{{peak}}" value="{{views}}" aria-label="{{date}}"></progress>
+    <b>{{views}}</b>
+  </div>
+</template>
+<template id="tpl-adminDeal">
+  <a class="card row" href="/deal.html?id={{id}}">
+    <div>
+      <small>№ {{id}} · {{status}}</small>
+      <h3>{{title}}</h3>
+      <div>{{people}}</div>
+    </div>
+    <b>Открыть чат</b>
+  </a>
+</template>
+<template id="tpl-user">
+  <tr>
+    <td>{{name}}</td>
+    <td>{{email}}</td>
+    <td>{{role}}</td>
+    <td>{{verification}}</td>
+    <td>{{access}}</td>
+  </tr>
+</template>
