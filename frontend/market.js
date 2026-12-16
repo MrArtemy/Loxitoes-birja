@@ -34,6 +34,8 @@ const directions=()=>'<option value="">Все направления</option>'+s
 function matchesDirection(j,q){
  if(!q)return true
  if(j.sector)return j.sector===q
+ const extra={'Разработка':/javascript|python|html|css|react|fastapi|sql|вёрстк|разработ/i,'Дизайн':/дизайн|figma|ui\/ux/i,'Тексты':/текст|редактур|копирайт/i}
+ if(extra[q]?.test(j.title+' '+j.skills))return true
  const sector=sectors.find(x=>x[0]===q)
  return sector&&[q,...sector[1].split(', '),...sector[2].split('|')].some(s=>[j.skills,j.title].join(' ').toLowerCase().includes(s.toLowerCase()))
 }
@@ -44,6 +46,7 @@ function showPatterns(rows){
 actions.idea=i=>{
  if(seller)return actions.template(i)
  const x=patterns[i]
+ $('#min').value=$('#max').value=''
  $('#direction').value=x.sector;$('#q').value='';actions.tab('orders')
  if(!jobs.some(j=>!j.status&&matchesDirection(j,x.sector))){
   $('#list').innerHTML=`<section class="card"><small>${x.sector}</small><h2>Пока нет заказов</h2><p>Получайте уведомления по теме «${x.sector}».</p>${btn(user?'Подписаться':'Войти и подписаться',user?'alerts':'followAfterLogin','primary')} ${btn('Все идеи','allIdeas','plain')}</section>`
@@ -75,10 +78,10 @@ actions.compare=()=>{
  modal('Сравнение заказов',`<div id="compare">${selected.map(j=>`<section class="idea"><h3>${esc(j.title)}</h3><div>${esc(j.company)}</div><p>Бюджет <b>${rub(j.budget)}</b><br>С гарантом <b>${rub(j.budget*.93)}</b>${isWorker()?'<br>Совпадение '+j.match_score+'%':''}</p><div>${esc(j.skills)}</div>${btn('К заказу','showJob:'+j.id)}</section>`).join('')}</div>`)
 }
 actions.showJob=id=>{
- dialog.close();mode='orders';actions.reset()
+ dialog.close();mode='orders';actions.reset();pageSize=Math.max(12,jobs.length);render()
  const card=$('#job'+id)
  if(card)card.scrollIntoView({block:'center'})
- else location.href='/?project='+id
+ else notice('Заказ уже закрыт или удалён')
 }
 actions.rate=id=>{
  const j=jobs.find(x=>x.id===+id)
@@ -121,7 +124,7 @@ async function market(){
  <div class="finder"><input id="q" type="search" aria-label="Поиск" placeholder="Что вы умеете?"><select id="direction" aria-label="Направление">${directions()}</select>${btn('Сбросить','reset','plain')}</div>
  <div class="tabs wrap">${btn(seller?'Заказы':'Заказы · '+jobs.filter(j=>!j.status).length,'tab:orders')}${btn('Идеи · '+patterns.length,'tab:ideas')}${isWorker()?btn('Избранное','tab:saved')+btn('Мои отклики','tab:applied'):''}${deals.length?btn('Сделки · '+deals.length,'jump'):''}</div>
  <div class="grid"><section>
- <div class="row toolbar"><b id="total"></b><select id="sort" aria-label="Сортировка"><option>Сначала новые</option><option>Дороже</option><option>Дешевле</option>${isWorker()?'<option>По совпадению</option>':''}</select></div>
+ <div class="row toolbar"><b id="total"></b><button type="button" class="surprise" data-action="surprise"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 3L12 10 19 12 12 14 10 21 8 14 1 12 8 10Z M19 1V8 M15.5 4.5H22.5 M20 16V22 M17 19H23"/></svg>Удиви меня</button><select id="sort"  aria-label="Сортировка"><option>Сначала новые</option><option>Дороже</option><option>Дешевле</option>${isWorker()?'<option>По совпадению</option>':''}</select></div>
  <div id="comparison"></div><div id="list"></div></section><aside>
  ${user?`<section class="card profile"><div class="account"><i>${esc(user.name.slice(0,1).toUpperCase())}</i><div><small>${roles[user.role]}</small><h2>${esc(user.name)}</h2></div></div><div class="wrap">${user.skills?tags(user.skills):''}</div>${btn('Редактировать профиль','profile')}</section>
  <h2 id="my-deals">Мои сделки</h2><div id="dealList">${dealList()}</div>`:
@@ -137,7 +140,8 @@ async function market(){
  }
  main.oninput=()=>{pageSize=12;render()};render()
  const focusJob=Number(new URLSearchParams(location.search).get('project'))
- if(focusJob){history.replaceState(null,'',location.pathname);pageSize=jobs.length;mode='orders';render();$('#job'+focusJob)?.scrollIntoView({block:'center'})}
+ if(focusJob){history.replaceState(null,'',location.pathname);pageSize=jobs.length;mode='orders';render();const target=$('#job'+focusJob);if(target)target.scrollIntoView({block:'center'});else notice('Заказ уже закрыт или удалён')}
+ if(user&&!seller)sessionStorage.removeItem('template')
  if(seller&&sessionStorage.getItem('template')!==null){
   const i=sessionStorage.getItem('template');sessionStorage.removeItem('template')
   if(patterns[i])actions.template(i)
@@ -166,10 +170,12 @@ function render(){
   return j.budget>=+$('#min').value&&j.budget<=+($('#max').value||Infinity)&&
     (mode==='saved'?prefs.saved.includes(j.id):mode==='applied'?j.applied:seller||!j.status)
  })
+ chosen=chosen.filter(id=>jobs.some(j=>j.id===id&&!j.status))
  if(!ideas)rows.sort((a,b)=>[b.id-a.id,b.budget-a.budget,a.budget-b.budget,b.match_score-a.match_score][sort])
  document.querySelectorAll('.tabs button').forEach(el=>el.classList.toggle('active',el.dataset.action==='tab:'+mode))
  $('#sort').hidden=$('#budgetfilter').hidden=ideas
-  document.querySelector('[data-action="tab:orders"]').textContent=seller?'Заказы':'Заказы · '+jobs.filter(j=>!j.status).length
+ $('.surprise').hidden=!ideas||!rows.length
+ document.querySelector('[data-action="tab:orders"]').textContent=seller?'Заказы':'Заказы · '+jobs.filter(j=>!j.status).length
  $('#total').textContent=ideas?'Шаблоны заданий · '+rows.length:'Найдено · '+rows.length
  $('#comparison').innerHTML=chosen.length&&!ideas?btn('Сравнить · '+chosen.length,'compare','primary')+btn('Очистить','clear','plain'):''
  $('#list').innerHTML=(rows.length?(ideas?showPatterns(rows):rows.slice(0,pageSize).map(jobCard).join('')):`<section class="card"><h3>${ideas?'Нет таких шаблонов':mode==='saved'?'В избранном пока пусто':mode==='applied'?'Вы ещё не откликались':'Нет подходящих заказов'}</h3>
@@ -279,3 +285,27 @@ function candidates(title,j,people){
 actions.match=async j=>candidates('Топ-3 исполнителей',j,await api('/orders/'+j+'/match'))
 actions.responses=j=>candidates('Отклики',j,jobs.find(x=>x.id==j).applicants)
 actions.hire=(j,w)=>{location.href='/contract.html?job='+j+'&worker='+w}
+
+// В каждой подборке перебираем все идеи без повторов.
+let pool=[],lastIdea=-1,previousFilter=''
+actions.surprise=()=>{
+ const dir=$('#direction').value
+ const words=$('#q').value.trim().toLowerCase().split(/\s+/)
+ const filter=JSON.stringify([dir,words])
+ if(filter!==previousFilter||!pool.length){
+  previousFilter=filter
+  pool=patterns.map((x,i)=>i).filter(i=>{
+   const x=patterns[i]
+   const text=[x.title,x.skills,x.sector].join(' ').toLowerCase()
+   return matchesDirection(x,dir)&&words.every(word=>text.includes(word))
+  })
+ }
+ if(!pool.length)return notice('Нет идей по этому запросу. Измените фильтры.')
+ const choices=pool.length>1?pool.filter(i=>i!==lastIdea):pool
+ const i=choices[Math.floor(Math.random()*choices.length)],x=patterns[i]
+ lastIdea=i
+ pool.splice(pool.indexOf(i),1)
+ modal('Идея для проекта',`<section class="draw"><small>${icon(x.sector)}${x.sector}</small><h2>${x.title}</h2><div class="wrap">${tags(x.skills)}</div></section>
+ <div class="wrap draw-buttons">${btn(seller?'Взять за основу':'Найти заказы','choose:'+i,'primary')}${btn('Ещё идея','surprise')}</div>`)
+}
+actions.choose=i=>{dialog.close();actions.idea(i)}

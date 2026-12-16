@@ -324,3 +324,11 @@ dialog:has(#compare){width:min(920px,94vw)}
  .tabs button{font-size:14px}
  .quick .plain{padding:7px;font-size:13px}
 }
+.surprise{display:flex;align-items:center;gap:7px;background:#1a3028;border-color:#416653;color:var(--mint);border-radius:24px;padding:8px 14px}
+.surprise[hidden]{display:none}
+.surprise:hover{background:#284638}
+.draw{padding:24px 18px;background:#13241e;border:1px solid #335347;border-radius:14px;margin:16px 0}
+.draw small{display:flex;align-items:center;gap:9px}
+.draw h2{font-size:25px;margin:20px 0}
+.draw-buttons button{flex:1}
+@media(max-width:420px){.surprise{padding:8px;font-size:13px}.toolbar{gap:4px}.toolbar #total{font-size:14px}.draw-buttons button{flex:auto}}
