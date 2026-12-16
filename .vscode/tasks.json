@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "loxito — запуск сервера",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": {"command": "py"},
+      "args": ["-m","uvicorn","app:app","--app-dir","backend","--port","8000"],
+      "problemMatcher": []
+    }
+  ]
+}

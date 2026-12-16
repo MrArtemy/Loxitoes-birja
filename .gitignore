@@ -1,0 +1,8 @@
+*.db*
+*.key
+__pycache__/
+.venv/
+runtime/
+.DS_Store
+.env
+*.log
