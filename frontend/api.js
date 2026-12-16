@@ -39,12 +39,17 @@ async function enter(data,path='/login'){
  location.href=role==='admin'?'/':'/'+role+'.html'
 }
 actions.demo=role=>enter({email:role+'@loxito.test',password:'LoxitoDemo42'})
-actions.auth=mode=>{
+actions.auth=(mode,role)=>{
+ if(role!=='seller'&&mode==='register'&&sessionStorage.getItem('template'))role='seller'
  const reg=mode==='register'
- modal(reg?'Регистрация':'Вход',`<form>${reg?`<label>Ваша роль<select name="role"><option value="user">Исполнитель</option><option value="seller">Заказчик</option></select></label>`+field('Имя или компания','name'):''}
+ modal(reg?'Регистрация':'Вход',`<form class="signin">${reg?`<label>Ваша роль<select name="role"><option value="user">Исполнитель</option><option value="seller" ${role==='seller'?'selected':''}>Заказчик</option></select></label>`+field('Имя или компания','name'):''}
  ${field('Электронная почта','email','','email')}${field('Пароль от 8 символов','password','','password')}
  <button class="primary">${reg?'Создать аккаунт':'Войти'}</button></form>
  ${isAdmin?'':btn(reg?'Уже есть аккаунт? Войти':'Зарегистрироваться',reg?'auth:login':'auth:register','plain')}`)
+ $('dialog [name=email]').autocomplete='email'
+ const password=$('dialog [name=password]')
+ password.autocomplete=reg?'new-password':'current-password'
+ password.after(Object.assign(document.createElement('button'),{type:'button',className:'plain reveal',textContent:'Показать пароль',onclick(e){e.preventDefault();password.type=password.type==='text'?'password':'text';this.textContent=password.type==='text'?'Скрыть пароль':'Показать пароль'}}))
  form($('dialog form'),d=>enter(d,'/'+mode))
 }
 function header(){

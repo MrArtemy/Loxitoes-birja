@@ -261,3 +261,66 @@ dialog:has(#contract){width:min(660px,96vw);max-height:95dvh}
  #list footer .hint{font-size:12px}
  aside #dealList{order:2}
 }
+/* Поиск и каталог */
+.heading{margin-bottom:20px}
+.heading h1{margin:0;letter-spacing:-.04em}
+.finder{display:grid;grid-template-columns:1fr minmax(210px,28%) auto;gap:8px;padding:8px;border:1px solid #36413c;border-radius:16px;background:#1a1f1e}
+.finder input,.finder select{background:#121615;height:50px;border-radius:10px;font-size:16px}
+.tabs{gap:6px;margin:20px 0 24px}
+.tabs button{border:1px solid var(--edge);background:none;color:#b9c3c0;border-radius:40px;padding:9px 16px}
+.tabs button.active,.tabs button:hover{color:var(--mint);background:#1b332a;border-color:#416653}
+.toolbar{margin:0 0 14px;min-height:32px}
+.toolbar select{width:auto;max-width:60%;padding:7px;font-size:14px}
+#total{background:none;color:var(--text);font-size:18px;padding:0}
+.ideas,#compare{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.idea{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border:1px solid #303539;background:var(--panel);border-radius:14px}
+.idea h3{margin:0 0 4px;font-size:18px;line-height:1.35}
+.idea small{display:flex;align-items:center;gap:9px;font-weight:500}
+.idea small svg{color:inherit}
+.idea:nth-child(4n+2) small{color:#b4caff}
+.idea:nth-child(4n+3) small{color:#d7baff}
+.idea:nth-child(4n) small{color:#f3c691}
+.idea .wrap{margin-top:auto;width:100%;gap:8px}
+.idea .plain,.quick .plain{padding:7px 10px;background:#272c2f;color:#d4dadb;font-size:14px}
+.idea .plain:hover,.quick .plain:hover{color:var(--mint);background:#283c34}
+.more{width:100%;margin-top:16px}
+.start{background:#192821;border-color:#314a3c}
+.start p{margin-bottom:6px}
+.start button,.profile button{min-height:44px}
+.profile .wrap,.quick{margin-top:16px}
+#budgetfilter[hidden]{display:none}
+#comparison:not(:empty){position:sticky;z-index:2;top:8px;background:#1b2521;padding:10px;margin-bottom:12px;border-radius:12px}
+dialog:has(#compare){width:min(920px,94vw)}
+#compare{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+#compare button{margin-top:auto}
+.savedTerm{padding:10px 0;border-top:1px solid var(--edge)}
+.signin input,.signin select{font-size:16px}
+.signin .reveal{color:var(--mint);padding:5px 0}
+.signin .primary{padding:13px}
+@media(max-width:850px){
+ .grid:has(.ideas) aside>.promo{order:2}
+ .finder{grid-template-columns:1fr auto}
+ .finder input{grid-column:1/-1}
+ .finder select{width:100%}
+ .finder input,.finder select{height:44px}
+ .tabs{margin:14px 0 18px}
+ .tabs button{padding:8px 12px}
+ .heading h1{font-size:26px}
+ .heading{gap:6px}
+ .heading button{padding:10px}
+ #total{font-size:16px}
+ .ideas{gap:10px}
+ .quick{gap:6px}
+}
+@media(max-width:560px){
+ .ideas{grid-template-columns:minmax(0,1fr)}
+ .idea{padding:16px;gap:9px}
+ .idea .wrap button{flex:1;padding:10px 6px}
+ .idea h3{font-size:18px}
+ .heading h1{font-size:23px}
+ .heading button{font-size:13px}
+ .right{gap:2px}
+ .right button{padding-inline:7px}
+ .tabs button{font-size:14px}
+ .quick .plain{padding:7px;font-size:13px}
+}

@@ -36,6 +36,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,seller INTEGER,title TEXT,description TEXT,budget INTEGER,skills TEXT);
         CREATE TABLE IF NOT EXISTS applications(job INTEGER,worker INTEGER,PRIMARY KEY(job,worker));
         CREATE TABLE IF NOT EXISTS deals(id INTEGER PRIMARY KEY,job INTEGER UNIQUE,worker INTEGER,status TEXT,submitted INTEGER DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS saved(uid INTEGER,job INTEGER,PRIMARY KEY(uid,job));
+        CREATE TABLE IF NOT EXISTS alerts(uid INTEGER,term TEXT,min_budget INTEGER,PRIMARY KEY(uid,term));
         CREATE TABLE IF NOT EXISTS notifications(
             id INTEGER PRIMARY KEY AUTOINCREMENT, recipient INTEGER NOT NULL,
             title TEXT, body TEXT, href TEXT, seen INTEGER DEFAULT 0,
@@ -161,9 +163,7 @@ def users(u=me):
 
 @app.post('/users/{uid}/verify')
 def verify(uid:int,data:dict,u=me):
-    if u['role']!='admin':
-        check(uid==u['id'] and u['role']=='user')
-        check(data.get('answers')==['1','2','0'],'Есть ошибки. Попробуйте ещё раз.',422)
+    check(u['role']=='admin')
     with connection() as c:
         c.execute("UPDATE users SET verified=1 WHERE id=? AND role='user'",(uid,))
 
@@ -182,11 +182,9 @@ def tags(s):
 def score(job,user):
     needed=tags(job['skills'])
     common=needed & tags(user['skills'])
-    points=60*len(common)/max(len(needed),1)
-    bonus=25*user['verified']
-    rating=3*user['rating']
-    return dict(match_score=min(99,round(points+bonus+rating)),
-        reason=f"Навыки {len(common)}/{len(needed)} (+{points:.0f}), проверка +{bonus}, рейтинг +{rating:.1f}",
+    points=100*len(common)/max(len(needed),1)
+    return dict(match_score=round(points),
+        reason=f"Навыки {len(common)}/{len(needed)}",
         missing=', '.join(sorted(needed-common)))
 
 # Уведомление и действие сохраняются в одной транзакции.
@@ -201,6 +199,29 @@ def read_notifications(data:dict,u=me):
     with connection() as c:
         condition='id<=?' if data.get('all') is True else 'id=?'
         c.execute(f'UPDATE notifications SET seen=1 WHERE recipient=? AND {condition}',(u['id'],last))
+
+@app.get('/preferences')
+@app.post('/preferences')
+def preferences(data:dict|None=None,u=me):
+    check(u['role']=='user')
+    uid=u['id']
+    with connection() as c:
+        if data and 'job' in data:
+            j=data['job']
+            check(type(j) is int and c.execute('SELECT id FROM orders WHERE id=?',(j,)).fetchone())
+            sql='DELETE FROM saved WHERE uid=? AND job=?' if data.get('remove') else 'INSERT OR IGNORE INTO saved VALUES(?,?)'
+            c.execute(sql,(uid,j))
+        elif data:
+            term=field(data,'term',60).lower()
+            if data.get('remove'):
+                c.execute('DELETE FROM alerts WHERE uid=? AND term=?',(uid,term))
+            else:
+                value=data.get('min')
+                check(type(value) is int and 0<=value<10**9,'Проверьте минимальную сумму',422)
+                check(c.execute('SELECT count(*) FROM alerts WHERE uid=?',(uid,)).fetchone()[0]<20,'Лимит подписок — 20',422)
+                c.execute('INSERT OR REPLACE INTO alerts VALUES(?,?,?)',(uid,term,value))
+        return dict(saved=[x[0] for x in c.execute('SELECT job FROM saved WHERE uid=?',(uid,))],
+            alerts=[dict(x) for x in c.execute('SELECT term,min_budget FROM alerts WHERE uid=?',(uid,))])
 
 @app.get('/notifications/stream')
 async def stream(r:Request,u=me):
@@ -261,7 +282,11 @@ def create(data:dict,u=me):
     phone=re.sub(r'[ ()-]','',field(data,'phone',32))
     check(re.fullmatch(r'\+?[0-9]{10,15}',phone),'Укажите телефон с кодом страны',422)
     with connection() as c:
-        return c.execute('INSERT INTO orders(seller,title,description,budget,skills,phone) VALUES(?,?,?,?,?,?)',(u['id'],field(data,'title'),field(data,'description',3000),int(b),data['skills'],phone)).lastrowid
+        job=c.execute('INSERT INTO orders(seller,title,description,budget,skills,phone) VALUES(?,?,?,?,?,?)',(u['id'],field(data,'title'),field(data,'description',3000),int(b),data['skills'],phone)).lastrowid
+        text=' '.join([data['title'],data['skills'],data['description'],u['name']]).lower()
+        for row in c.execute('SELECT DISTINCT uid FROM alerts WHERE min_budget<=? AND instr(?,term)>0',(int(b),text)):
+            notify(c,row['uid'],'По вашей подписке',u,data,f'/?project={job}')
+        return job
 
 def available(c,j):
     row=c.execute('SELECT * FROM orders WHERE id=? AND NOT EXISTS(SELECT 1 FROM deals WHERE job=orders.id)',(j,)).fetchone()
