@@ -1,67 +1,84 @@
 <template id="tpl-editor">
-  <form id="editor" novalidate>
-    <section class="brief">
+  <form id="editor">
+    <div class="wrap"><button type="button" data-action="quick">Быстрое создание</button><button type="button" data-action="detailed">Подробное задание</button></div>
+    <div id="quickHelp" hidden><small>Описание и требования подставим по названию. Перед публикацией проверьте или исправьте их в подробной форме.</small><div id="draftBrief"></div></div><div id="briefHelp" hidden><small>Локальная подсказка по шаблону. Проверьте результат перед публикацией.</small>
+    <button type="button" data-action="suggest">Предложить требования</button></div>
+    <label>
+      Название заказа
+      <input name="title" placeholder="Афиша для концерта" maxlength="120" required />
+    </label>
+    <div class="pair">
       <label>
-        Название заказа
-        <input
-          autofocus
-          name="title"
-          maxlength="200"
-          placeholder="Например, сверстать сайт студии"
-        />
+        Категория
+        <select name="category" required>
+          <option value="">Выберите</option>
+          {{categories}}
+        </select>
       </label>
       <label>
-        Описание задачи
-        <textarea
-          name="description"
-          maxlength="3000"
-          placeholder="Что нужно сделать? Укажите требования, срок и результат, который хотите получить."
-        ></textarea>
+        Навыки через запятую
+        <input name="skills" placeholder="Figma, Photoshop" maxlength="200" required />
+      </label>
+    </div>
+    <label>
+      Что сделать
+      <textarea
+        name="description"
+        placeholder="Создать афишу в двух размерах"
+        maxlength="3000"
+        required
+      ></textarea>
+    </label>
+    <label>
+      Что передать
+      <input name="result" placeholder="PNG и исходник в Figma" maxlength="1200" required />
+    </label>
+    <label>
+      Как проверите
+      <input
+        name="criteria"
+        placeholder="Есть квадрат и вертикальная версия"
+        maxlength="1200"
+        required
+      />
+    </label>
+    {{templates}}
+    <div class="pair">
+      <label>
+        Бюджет, ₽
+        <input type="number" placeholder="5000" min="1" max="999999999" name="budget" required />
       </label>
       <label>
-        Навыки
-        <input
-          name="skills"
-          maxlength="200"
-          placeholder="Введите через запятую или выберите ниже"
-        />
+        Срок сдачи
+        <input type="datetime-local" name="deadline" required />
       </label>
-      <div class="wrap suggestions">{{skills}}</div>
-    </section>
-    <section class="cost">
+    </div>
+    <label class="check">
+      <input type="checkbox" name="flexible" />
+      Можно предложить цену выше бюджета
+    </label>
+    <div class="pair">
       <label>
-        Бюджет заказа, ₽
-        <input inputmode="numeric" name="budget" maxlength="14" placeholder="50 000" />
+        Формат
+        <select name="format">
+          <option value="remote">Удалённо</option>
+          <option value="local">На месте</option>
+        </select>
       </label>
-      <label>
-        Телефон для откликов
-        <input type="tel" name="phone" maxlength="32" placeholder="+7 (___) ___-__-__" />
+      <label id="city" hidden>
+        Город
+        <input name="city" maxlength="80" placeholder="Казань" />
       </label>
-      <div class="hint">
-        Номер увидят все откликнувшиеся. Для учебных заказов используйте тестовый номер.
-      </div>
-      <div class="row">
-        С гарантом · 7%
-        <b id="fee"></b>
-      </div>
-      <div class="row">
-        Исполнителю
-        <b id="net"></b>
-      </div>
-      <hr />
-      <h3 class="guard-title">{{shield}} Гарант loxito</h3>
-      <p>
-        Без гаранта комиссия 2%. При возврате — 0%. Способ расчёта выберете в контракте. Учебный
-        режим.
-      </p>
-      <a class="guard-link" id="calcLink" href="/user.html?from=editor#guarantor">
-        Рассчитать выплату
-      </a>
-    </section>
-    <div class="editor-bottom">
-      <div id="feedback" aria-live="polite"></div>
-      <button type="button" class="plain" data-action="clearDraft">Очистить</button>
-      <button class="primary">Опубликовать заказ</button>
+    </div>
+    {{invite}}
+    <details id="preview">
+      <summary>Предпросмотр карточки</summary>
+      <div></div>
+    </details>
+    <small id="draft">Черновик доступен только вам в этой вкладке.</small>
+    <div class="row">
+      <button type="button" class="plain" data-action="clear">Очистить</button>
+      <button class="primary">{{submit}}</button>
     </div>
   </form>
 </template>

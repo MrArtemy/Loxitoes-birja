@@ -1,49 +1,109 @@
-<template id="tpl-deal">
-  <a href="/">В кабинет</a>
-  <h1>{{title}}</h1>
-  <div class="grid">
-    <section class="card">
-      <small>Демо-сделка № {{id}} · {{status}}</small>
-      <progress max="4" value="{{step}}"></progress>
-      <h2>{{heading}}</h2>
-      <p>
-        Заказчик — {{company}}
-        <br />
-        Исполнитель — {{specialist}}
-      </p>
-      {{amounts}}
-      <h3>{{mode}}</h3>
-      {{terms}} {{promo}}
-      <p>Учебная симуляция без денежных переводов. Документ не является чеком ФНС.</p>
-      <div class="wrap">{{buttons}}</div>
+<template id="tpl-room">
+  <a class="back" href="/?tab=messages">← Сообщения</a>
+  <div id="step"></div>
+  <div class="columns room">
+    <section>
+      <div id="delivery"></div>
+      <div class="card chat">
+        <h2>Обсуждение</h2>
+        <small>Не сообщайте коды и пароли. При жалобе модератор сможет проверить диалог.</small>
+        <div id="messages" role="log" tabindex="0"></div>
+        <form id="send">
+          <textarea
+            name="text"
+            aria-label="Сообщение"
+            maxlength="2000"
+            rows="2"
+            placeholder="Сообщение"
+            required
+          ></textarea>
+          <button class="primary">Отправить</button>
+        </form>
+      </div>
     </section>
-    <section class="card chat">
-      <h2>Чат сделки</h2>
-      <p class="hint">
-        Чат доступен обоим участникам и администратору даже без спора. Не отправляйте пароли и
-        данные карт.
-      </p>
-      <div id="messages"></div>
-      <form>
-        <label>
-          Сообщение
-          <input name="body" maxlength="2000" required />
-        </label>
-        <button>Отправить</button>
-      </form>
-    </section>
+    <aside>
+      <div id="materials"></div>
+      <div id="agreement"></div>
+      <details class="card" id="history">
+        <summary>История</summary>
+        <div></div>
+      </details>
+    </aside>
   </div>
 </template>
-
-<template id="tpl-terms">
-  <p>{{text}}</p>
-  <small>Согласовано {{accepted}} UTC</small>
+<template id="tpl-stage">
+  <section class="card stage">
+    <small>{{status}} · {{deadline}}</small>
+    <h1>{{title}}</h1>
+    {{summary}}<p>{{next}}</p>
+    <div class="wrap">{{actions}}</div>
+    {{extra}}
+  </section>
 </template>
-
-<template id="tpl-message">
-  <p>
-    <b>{{name}}</b>
-    <br />
-    {{body}}
-  </p>
+<template id="tpl-agreement">
+  <section class="card stack">
+    <h3>{{heading}}</h3>
+    <div>
+      Заказчик · {{seller}}
+      <br />
+      Исполнитель · {{worker}}
+    </div>
+    <div class="row">
+      Заказчик отдаёт
+      <b>{{price}}</b>
+    </div>
+    <div class="row">
+      Комиссия {{rate}}%
+      <b>{{fee}}</b>
+    </div>
+    <div class="row">
+      Исполнитель получает
+      <b>{{net}}</b>
+    </div>
+    <small>{{mode}}</small>
+    <div>
+      <b>Что передать</b>
+      <p class="copy">{{result}}</p>
+      <b>Как проверят</b>
+      <p class="copy">{{criteria}}</p>
+    </div>
+    <div>Правки · {{rounds}}</div>
+    {{orderLink}}
+  </section>
+</template>
+<template id="tpl-offer">
+  <form>
+    <div class="pair">
+      <label>
+        Цена, ₽
+        <input type="number" name="price" value="{{price}}" min="1" max="999999999" required />
+      </label>
+      <label>
+        Срок
+        <input type="datetime-local" name="deadline" value="{{deadline}}" required />
+      </label>
+    </div>
+    <label>
+      Результат
+      <textarea name="result" required maxlength="1500">{{result}}</textarea>
+    </label>
+    <label>
+      Критерии приёмки
+      <textarea name="criteria" required maxlength="1500">{{criteria}}</textarea>
+    </label>
+    <label>
+      Сколько раз можно вернуть на правки
+      <input type="number" name="rounds" min="0" max="10" value="{{rounds}}" required />
+    </label>
+    <label>
+      Расчёт
+      <select name="mode">
+        <option value="direct">Напрямую · 0%</option>
+        {{reserveOption}}
+      </select>
+    </label>
+    <div id="totals" aria-live="polite"></div>
+    <small>Переписку видят участники и модератор. Новые условия заменят предыдущие.</small>
+    <button class="primary">Предложить условия</button>
+  </form>
 </template>

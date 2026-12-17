@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
-  <title>loxito</title>
+  <title>Loxito — от задачи до готовой работы</title>
+  <meta name="description" content="Биржа цифровых услуг. Находите исполнителей и заказы, согласуйте условия и принимайте результат в одном проекте.">
 </head>
-<body data-hosted="{{hosted}}" data-admin="{{admin}}">
+<body data-demo="{{demo}}" data-hosted="{{hosted}}" data-admin="{{admin}}">
   <header></header>
-  <main>Загрузка…</main>
-  <dialog></dialog>
+  <div id="connection" hidden>Восстанавливаем соединение…</div><main aria-busy="true">Загрузка…</main>
+  <dialog aria-label="Действия"></dialog>
   <div role="alert" hidden></div>
 
   <!-- backend/pages.py подключает общие функции, код экрана и app.js -->

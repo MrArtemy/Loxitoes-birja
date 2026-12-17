@@ -1,168 +1,214 @@
-<template id="tpl-offer">
-  <a class="offer" href="/contract.html?job={{job}}&worker={{worker}}">
+<template id="tpl-intro">
+  <section class="intro">
     <div>
-      <small>{{status}}</small>
-      <h3>{{title}} · {{partner}}</h3>
+      <div class="eyebrow"><span></span> Биржа цифровых услуг</div>
+      <h1>От задачи до<br><em>готовой работы.</em></h1>
+      <p>Найдите специалиста или возьмите заказ. Обсуждайте условия, передавайте файлы и принимайте работу в одном месте.</p>
+      <div class="wrap">
+        <button class="primary" data-action="create">Найти исполнителя {{arrow}}</button>
+        <a class="button" href="#catalog">Найти работу</a>
+      </div>
     </div>
-    <b>Открыть</b>
-  </a>
+    <svg class="art" viewBox="0 0 390 216" aria-hidden="true">
+      <g stroke="#44534e" fill="none" stroke-width="1">
+        <ellipse cx="198" cy="111" rx="188" ry="55" transform="rotate(-17 198 111)" />
+        <ellipse cx="200" cy="116" rx="155" ry="89" transform="rotate(15 200 116)" />
+      </g>
+      <g transform="translate(82 42) rotate(-13 58 72)" stroke="#101714" stroke-width="3">
+        <rect width="119" height="144" rx="10" fill="#b9afff" />
+        <path d="M12 17H80M12 24H60" fill="none" />
+        <path
+          d="M39 37L52 64L76 49L69 76L100 82L73 97L86 125L58 112L47 137L40 109L10 118L26 92L4 79L32 72Z"
+          fill="#17181e"
+          stroke="none"
+        />
+      </g>
+      <g transform="translate(164 33) rotate(9 77 57)" stroke="#0f1716" stroke-width="3">
+        <rect width="153" height="123" rx="13" fill="#a0f4be" />
+        <path d="M0 25H153" />
+        <path d="M12 14H16M22 14H26M32 14H36" stroke-linecap="round" />
+        <path
+          d="M34 79L61 49M34 79L61 103M112 79L87 49M112 79L87 103M81 43L68 108"
+          fill="none"
+          stroke-width="7"
+          stroke-linejoin="round"
+        />
+      </g>
+      <g transform="translate(135 133) rotate(-6)" stroke="#16181c" stroke-width="3">
+        <rect width="100" height="63" rx="11" fill="#ffc48e" />
+        <path d="M41 16V47L67 31Z" fill="#16181c" />
+      </g>
+      <path
+        d="M278 129L333 153L308 160L324 185L309 193L294 168L279 186Z"
+        stroke="#101714"
+        stroke-width="4"
+        fill="white"
+        stroke-linejoin="round"
+      />
+      <path d="M63 16V44M49 30H77M345 73V95M334 84H356" stroke="#a0f4be" stroke-width="4" />
+    </svg>
+  </section>
+  <div class="quickLinks wrap"><a href="/?category=Дизайн#catalog">Дизайн</a><a href="/?category=Разработка#catalog">Разработка</a><a href="/?category=Видео#catalog">Видео</a><a href="/?category=Тексты#catalog">Тексты</a><a href="/?category=Маркетинг#catalog">Маркетинг</a></div>
 </template>
-
 <template id="tpl-market">
-  <div id="offers">{{offers}}</div>
-  <div class="row heading">
+  {{intro}}
+  <div id="tasks"></div>
+  <div class="row heading" id="catalog">
     <h1>{{heading}}</h1>
     {{action}}
   </div>
+  <div id="content"></div>
+  <footer class="row"><small>Базовые функции бесплатны. Расчёты напрямую, без резерва средств.</small><button class="plain" data-action="rules">Правила и поддержка</button></footer>
+</template>
+<template id="tpl-feed">
   <div class="finder">
-    <input id="q" type="search" aria-label="Поиск" placeholder="Что вы умеете?" />
-    <select id="direction" aria-label="Направление">
-      {{directions}}
+    <label class="search">
+      {{search}}
+      <input type="search" aria-label="Поиск заказов" placeholder="Задача или навык" id="q" />
+    </label>
+    <button class="mobile" data-action="filters" aria-label="Фильтры">{{filter}}</button>
+    {{saved}}
+    <select id="sort" aria-label="Сортировка">
+      <option value="">Сначала новые</option>
+      <option value="price">Дороже</option>
+      <option value="deadline">Ближайший срок</option>
     </select>
-    <button type="button" class="plain" data-action="reset">Сбросить</button>
   </div>
-  <div class="tabs wrap">{{orders}}{{ideas}}{{personal}}{{deals}}</div>
-  <div class="grid">
-    <section>
-      <div class="row toolbar">
-        <b id="total"></b>
-        <button type="button" class="surprise" data-action="surprise">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M10 3L12 10 19 12 12 14 10 21 8 14 1 12 8 10Z M19 1V8 M15.5 4.5H22.5 M20 16V22 M17 19H23"
-            />
-          </svg>
-          Удиви меня
-        </button>
-        <select id="sort" aria-label="Сортировка">
-          <option>Сначала новые</option>
-          <option>Дороже</option>
-          <option>Дешевле</option>
-          {{sort}}
-        </select>
-      </div>
-      <p class="hint" id="guide"></p>
-      <div id="comparison"></div>
-      <div id="list"></div>
-    </section>
+  <div class="columns">
+    <div>
+      <div id="results"></div>
+      <div id="list" class="stack"></div>
+    </div>
     <aside>
-      {{sidebar}}
-      <section class="card" id="budgetfilter">
-        <h3>Бюджет, ₽</h3>
-        <div class="search">
-          <input id="min" type="number" placeholder="От" aria-label="От" />
-          <input id="max" type="number" placeholder="До" aria-label="До" />
+      <div class="card" id="filters">
+        <div class="row">
+          <h3>Фильтры</h3>
+          <button class="plain" data-action="reset">Сбросить</button>
         </div>
-      </section>
-      <a class="promo" href="/user.html#guarantor">
-        <b class="guard-title">{{shield}} Гарант loxito</b>
-        <p>7% с защитой сделки · 2% напрямую</p>
-      </a>
+        <label>
+          Категория
+          <select id="category">
+            <option value="">Все категории</option>
+            {{categories}}
+          </select>
+        </label>
+        <label for="min">Бюджет, ₽</label>
+        <div class="pair">
+          <input id="min" type="number" min="0" placeholder="От" aria-label="Бюджет от" />
+          <input id="max" type="number" min="0" placeholder="До" aria-label="Бюджет до" />
+        </div>
+        <label>
+          Формат
+          <select id="format">
+            <option value="">Любой формат</option>
+            <option value="remote">Удалённо</option>
+            <option value="local">На месте</option>
+          </select>
+        </label>
+        <div id="subscribe"></div>
+      </div>
+      <div id="pro"></div>
     </aside>
   </div>
 </template>
-
-<template id="tpl-profile">
-  <section class="card profile">
-    <div class="account">
-      <i>{{initial}}</i>
-      <div>
-        <small>{{role}}</small>
-        <h2>{{name}}</h2>
+<template id="tpl-card">
+  <article class="card job">
+    <div class="row top">
+      <div class="line">
+        <span class="symbol {{color}}">{{icon}}</span>
+        <div>
+          <small>{{category}} · {{company}}</small>
+          <h2><a href="{{href}}">{{title}}</a></h2>
+        </div>
       </div>
+      <div class="price">{{budget}}</div>
     </div>
-    <div class="wrap">{{skills}}</div>
-    <button type="button" class="" data-action="profile">Редактировать профиль</button>
-  </section>
-  <h2 id="my-deals">Мои сделки</h2>
-  <div id="dealList">{{deals}}</div>
-</template>
-
-<template id="tpl-welcome">
-  <section class="card start">
-    <img src="/logo.svg" width="38" alt="" />
-    <h2>Работайте напрямую</h2>
-    <p>Откликнитесь, обсудите условия и оформите контракт.</p>
-    <button type="button" class="primary" data-action="auth:register">Создать аккаунт</button>
-  </section>
-</template>
-
-<template id="tpl-emptyState">
-  <section class="card">
-    <h3>{{heading}}</h3>
-    {{action}}
-  </section>
-</template>
-
-<template id="tpl-job">
-  <article id="job{{id}}" class="card">
-    <div class="row">
-      <div class="company">
-        <i>{{initial}}</i>
-        {{company}}
-      </div>
-      <b class="price">{{budget}}</b>
-    </div>
-    <h2>{{title}}</h2>
     <p>{{description}}</p>
-    <div class="wrap">{{skills}}</div>
-    {{match}} {{quick}}
-    <footer>{{footer}}</footer>
+    <div class="tags">{{skills}}</div>
+    <footer>
+      <div class="wrap meta">
+        <span>{{date}}</span>
+        <span>{{format}}</span>
+        <span>{{responses}}</span>
+        <span>{{created}}</span>
+      </div>
+      {{save}}
+    </footer>
   </article>
 </template>
-
-<template id="tpl-shortcuts">
-  <div class="wrap quick">{{save}}{{compare}}{{rate}}</div>
-</template>
-
-<template id="tpl-contact">
-  <div class="contact">
-    <div class="company">
-      <i>{{initial}}</i>
-      {{company}}
-    </div>
-    <h3>{{title}}</h3>
-    {{phone}}
-    <p>
-      Обсудите результат, срок и оплату. После разговора отправьте заказчику контракт на
-      согласование.
-    </p>
-    {{next}}
+<template id="tpl-details">
+  <button class="plain back" data-action="back">← К заказам</button>
+  <div class="columns">
+    <article class="card">
+      <small>{{category}} · {{company}}</small>
+      <h1>{{title}}</h1>
+      <p class="copy">{{description}}</p>
+      <h3>Что передать</h3>
+      <p class="copy">{{result}}</p>
+      <h3>Как проверят</h3>
+      <p class="copy">{{criteria}}</p>
+      <div class="tags">{{skills}}</div>
+      <p>{{format}} · {{created}}</p>
+    </article>
+    <aside class="card stack">
+      <small>{{state}}</small>
+      <h2>{{budget}}</h2>
+      <div>{{date}}</div>
+      <small>{{flexible}}</small>
+      {{buttons}}
+      <small>Отклик и чат бесплатны. Прямые расчёты проходят между участниками.</small>
+    </aside>
   </div>
+  <div id="responses"></div>
 </template>
-
-<template id="tpl-candidate">
-  <section class="card">
-    <h3>{{name}} {{badge}}</h3>
-    <p>
-      {{skills}}
-      <br />
-      {{bio}}
-    </p>
-    {{reason}}{{action}}
+<template id="tpl-reply">
+  <form>
+    <div class="pair">
+      <label>
+        Цена, ₽
+        <input name="price" type="number" min="1" max="{{max}}" value="{{budget}}" required />
+      </label>
+      <label>
+        Когда сдадите
+        <input type="datetime-local" name="deadline" value="{{deadline}}" required />
+      </label>
+    </div>
+    <label>
+      Как выполните
+      <textarea
+        name="approach"
+        minlength="3"
+        maxlength="800"
+        placeholder="Подготовлю два варианта и передам исходник"
+        required
+      ></textarea>
+    </label>
+    <label>
+      Пример работы, если есть
+      <input name="sample" type="url" pattern="https://.+" placeholder="https://" />
+    </label>
+    {{onsite}}
+    <small>
+      Заказчик получит отклик и сможет написать вам. Переписка доступна участникам и модератору.
+    </small>
+    <button class="primary">Отправить отклик</button>
+  </form>
+</template>
+<template id="tpl-entry">
+  <a class="card row entry" href="{{href}}">
+    <div>
+      <small>{{status}}</small>
+      <h3>{{title}}</h3>
+      <p>{{description}}</p>
+    </div>
+    <strong>{{action}} →</strong>
+  </a>
+</template>
+<template id="tpl-startHere">
+  <section class="card opening">
+    <div class="line"><span class="symbol green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 21h4"/></svg></span>
+    <h2>Заказов пока нет</h2></div>
+    <p>Ищете работу? Выберите направление и минимальную цену. Когда появится подходящий заказ, мы сообщим в вашем кабинете.</p>
+    <button data-action="follow">Настроить уведомления</button>
   </section>
-</template>
-
-<template id="tpl-ownerActions">
-  <button type="button" class="primary" data-action="match:{{id}}">Подобрать топ-3</button>
-  <button type="button" data-action="responses:{{id}}">Отклики · {{count}}</button>
-  <button type="button" class="plain" data-action="remove:{{id}}">Удалить</button>
-</template>
-
-<template id="tpl-appliedActions">
-  <button type="button" class="primary" data-action="contact:{{id}}">Контакты заказчика</button>
-  <button type="button" data-action="hire:{{id}}:{{worker}}">Контракт</button>
-</template>
-
-<template id="tpl-apply">
-  <button type="button" class="primary" data-action="{{action}}">Откликнуться</button>
-  <div class="hint">После отклика откроется телефон</div>
 </template>

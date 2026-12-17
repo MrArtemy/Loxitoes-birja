@@ -1,14 +1,19 @@
-function asset(p) {
+function asset(p, rendered) {
   const type =
     { css: 'text/css', html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml' }[
       p.split('.').pop()
     ] || 'text/html'
-  return new Response(assets[p], {
+  return new Response(rendered || assets[p], {
     headers: {
+      ...(!rendered && (p.endsWith('.html') || assets['/admin.html'])
+        ? { 'X-Robots-Tag': 'noindex' }
+        : {}),
       'content-type': type + '; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      'Referrer-Policy': 'same-origin',
+      'Content-Security-Policy':
+        "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
     },
   })
 }

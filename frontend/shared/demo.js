@@ -1,5 +1,21 @@
-// Только для локального запуска. На хостинг этот файл не попадает.
-actions.demo = (role) => enter({ email: role + '@loxito.test', password: 'LoxitoDemo42' })
-function demoButtons() {
-  return `<div class="demo">Демо ${btn('Исполнитель', 'demo:user', 'plain')}${btn('Заказчик', 'demo:seller', 'plain')}</div>`
+function demoButton(long = false) {
+  return btn(long ? 'Выбрать демопрофиль' : 'Демо', 'demoMenu', long ? 'plain' : 'demo')
+}
+// Это отдельная локальная база. На Worker этот файл не отправляется.
+actions.demoMenu = () => {
+  const profiles = isAdmin
+    ? { admin: 'Модератор' }
+    : { seller: 'Заказчик · Бюро Смена', user: 'Исполнитель · Аня', second: 'Исполнитель · Лев' }
+  modal(
+    'Учебные профили',
+    '<p>Используйте обычное и приватное окна для разных ролей. Данные и деньги вымышлены.</p><div class="stack">' +
+      Object.entries(profiles)
+        .map(([k, v]) => btn(v, 'demo:' + k))
+        .join('') +
+      '</div>',
+  )
+}
+actions.demo = (role) => {
+  if (!params.has('job') && !params.has('id')) sessionStorage.removeItem('returnTo')
+  return enter({ email: role + '@loxito.test', password: 'StudioDemo42' })
 }

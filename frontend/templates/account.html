@@ -23,7 +23,7 @@
 </template>
 <template id="tpl-registration">
   <label>
-    Ваша роль
+    С чего начнёте? Роль можно сменить в профиле.
     <select name="role">
       <option value="user">Исполнитель — ищу работу</option>
       <option value="seller">Заказчик — даю задание</option>
@@ -40,7 +40,7 @@
       <img width="36" height="36" alt="" src="/logo.svg" />
       loxito
     </a>
-    {{links}}
+    <div class="navlinks">{{links}}</div>
     <div class="right">{{account}}</div>
   </nav>
 </template>

@@ -1,1 +1,48 @@
-{"version": "7", "dialect": "sqlite", "entries": [{"idx": 0, "version": "6", "when": 1797408000000, "tag": "0000_loxito", "breakpoints": true}, {"idx": 1, "version": "6", "when": 1797408100000, "tag": "0001_accounts", "breakpoints": true}, {"idx": 2, "version": "6", "when": 1797408200000, "tag": "0002_metrics", "breakpoints": true}]}
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797408000000,
+      "tag": "0000_loxito",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797408100000,
+      "tag": "0001_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797408200000,
+      "tag": "0002_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797494400000,
+      "tag": "0003_marketplace",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797494500000,
+      "tag": "0004_pro",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797515000000,
+      "tag": "0005_workspace",
+      "breakpoints": true
+    }
+  ]
+}

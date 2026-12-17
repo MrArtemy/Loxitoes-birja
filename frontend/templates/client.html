@@ -1,0 +1,18 @@
+<template id="tpl-client">
+ <p>Проект по ссылке не появится в ленте. Клиент сможет обсудить условия до подтверждения.</p>
+ <div id="activeLinks"></div>
+ <form id="client">
+ <label>Проект<input name="title" maxlength="120" required></label>
+ <div class="pair"><label>Стоимость, ₽<input type="number" min="1" name="price" required></label><label>Срок сдачи<input type="datetime-local" name="deadline" required></label></div>
+ <label>Что передадите<textarea name="result" required maxlength="1200"></textarea></label>
+ <label>Как проверить результат<input name="criteria" required maxlength="1200"></label>
+ <label>Раундов правок<input name="rounds" type="number" min="0" max="10" value="1" required></label>
+ <button class="primary">Создать ссылку на 7 дней</button><small>Ссылка перестаёт действовать при наступлении срока сдачи.</small>
+ </form>
+</template>
+<template id="tpl-previewClient">
+ <section class="card stack invitation"><small>Закрытый проект · {{name}}</small><h1>{{title}}</h1>
+ <h2>{{price}} · до {{deadline}}</h2><p class="copy">{{result}}</p>
+ <strong>Критерии приёмки</strong><p class="copy">{{criteria}}</p><p>Раундов правок · {{rounds}}</p>
+ <small>После открытия обсуждения ссылка закроется. Подтвердить или изменить условия можно в проекте. Оплата напрямую исполнителю.</small>{{action}}</section>
+</template>

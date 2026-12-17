@@ -1,0 +1,125 @@
+<template id="tpl-person">
+  <a class="back" href="/">← В кабинет</a>
+  <div class="columns">
+    <div>
+      <section class="card">
+        {{portrait}}<small>{{role}}</small>
+        <h1>{{name}}</h1><strong>{{specialty}}</strong>
+        <p class="copy">{{bio}}</p>
+        <div class="tags">{{skills}}</div>
+        {{portfolio}}
+        <p>Завершено заказов · {{completed}}</p>
+        {{buttons}}
+      </section>
+      {{services}}{{projects}}<h2>Отзывы</h2>
+      {{reviews}}
+    </div>
+    <aside>{{settings}}</aside>
+  </div>
+</template>
+<template id="tpl-profileForm">
+  <form>
+    <label>
+      Имя или организация
+      <input name="name" value="{{name}}" maxlength="70" required />
+    </label>
+    <label>
+      О себе
+      <textarea name="bio" maxlength="1500">{{bio}}</textarea>
+    </label>
+    <div id="workerFields">
+      <label>
+        Навыки через запятую
+        <input name="skills" value="{{skills}}" placeholder="Figma, Photoshop" />
+      </label>
+      <label class="check">
+        <input name="available" type="checkbox" />
+        Принимаю приглашения
+      </label>
+      <label>
+        Ссылка на пример работы
+        <input type="url" name="portfolio" value="{{portfolio}}" placeholder="https://" />
+      </label>
+      <label>
+        Категория работы
+        <select name="exampleCategory">
+          <option value="">Не выбрана</option>
+          {{categories}}
+        </select>
+      </label>
+    </div>
+    <button class="primary">Сохранить</button>
+  </form>
+</template>
+<template id="tpl-pro">
+  <section id="pro" class="card stack pro-panel">
+    <div class="row"><h2>loxito <span class="pro-link">Pro</span></h2>{{badge}}</div>
+    {{info}}
+    {{actions}}
+    {{history}}
+  </section>
+</template>
+<template id="tpl-benefits">
+  <div class="pro-price"><strong>490 ₽</strong> за 30 дней</div>
+  <ul class="benefits">
+    <li>Избранные исполнители и личные заметки</li>
+    <li>Свои шаблоны для новых заказов</li>
+    <li>Закрытые заказы в таблице CSV</li>
+  </ul>
+  <small>Размещать заказы, вести переписку и принимать работу можно бесплатно.</small>
+</template>
+<template id="tpl-checkout">
+ <form>
+  <div class="row"><b>loxito Pro · 30 дней</b><strong>490 ₽</strong></div>
+  <label class="check"><input type="checkbox" required name="agree">Подключить Pro за 490 ₽ на 30 дней</label>
+  {{renewal}}
+  <p id="paymentHint">Разовый платёж. Следующих списаний не будет.</p>
+  <button class="primary">Перейти к оплате · 490 ₽</button>
+  <small>Реквизиты карты вводятся на странице ЮKassa. Доступ откроется после подтверждения платежа.</small>
+ </form>
+</template>
+<template id="tpl-accountTools">
+ <section class="card stack"><h3>Аккаунт</h3>{{mail}}
+ <button data-action="preferences">Видимость и уведомления</button>
+ <button data-action="backup">Резервный код для входа</button>
+ <button data-action="saveData">Скачать мои данные</button>
+ <button data-action="support">Поддержка и обжалование</button>
+ <button class="plain" data-action="signout">Выйти на всех устройствах</button>
+ <button class="plain" data-action="erase">Удалить аккаунт</button></section>
+</template>
+<template id="tpl-preferences">
+ <form>
+ <div id="professional" class="stack">
+ <label>Специализация<input name="specialty" maxlength="100" placeholder="Например, веб-дизайнер"></label>
+ <label>Стоимость от, ₽<input type="number" min="0" name="rate"></label>
+ <label class="check"><input type="checkbox" name="listed">Открыть профиль и портфолио для всех, в том числе для поисковых систем</label>
+ </div>
+ <label class="check"><input type="checkbox" name="muteAlerts">Приостановить уведомления о новых заказах</label>
+ <button class="primary">Сохранить</button></form>
+</template>
+<template id="tpl-service">
+  <form>
+    <label>Название услуги<input required maxlength="90" name="title" placeholder="Например, обложка подкаста"></label>
+    <div class="pair">
+      <label>Цена, ₽<input name="price" type="number" min="1" max="999999999" required></label>
+      <label>Срок в днях<input name="days" type="number" min="1" max="365" required></label>
+    </div>
+    <label>Что получит клиент<textarea name="result" required maxlength="900"></textarea></label>
+    <label>Как проверить результат<textarea name="criteria" required maxlength="900"></textarea></label>
+    <label>Раундов правок<input name="rounds" type="number" min="0" max="10" value="1" required></label>
+    <small>Услугу увидят другие, когда вы откроете профиль и включите приём приглашений.</small>
+    <button class="primary">Сохранить услугу</button>
+  </form>
+</template>
+<template id="tpl-orderService">
+ <form>
+  <div class="pair">
+   <label>Предлагаемая цена, ₽<input name="price" type="number" min="1" max="999999999" required></label>
+   <label>Срок сдачи<input name="deadline" type="datetime-local" required></label>
+  </div>
+  <label>Задача и результат<textarea name="result" required maxlength="1200"></textarea></label>
+  <label>Критерии приёмки<textarea name="criteria" required maxlength="1200"></textarea></label>
+  <small>Раундов правок · {{rounds}}. Условия получит только выбранный специалист. Оплата напрямую, без резервирования.</small>
+  <button class="primary">Отправить предложение</button>
+ </form>
+</template>

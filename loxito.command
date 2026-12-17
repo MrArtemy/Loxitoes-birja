@@ -12,7 +12,17 @@ if ! cmp -s backend/requirements.txt .venv/installed.txt; then
   .venv/bin/python -m pip install -r backend/requirements.txt || NO_PROXY='*' no_proxy='*' .venv/bin/python -m pip install -r backend/requirements.txt
   cp backend/requirements.txt .venv/installed.txt
 fi
-port=${LOXITO_PORT:-8000}
+export LOXITO_DEMO=${LOXITO_DEMO:-0}
+if ! command -v node > /dev/null; then
+  export PATH="/Applications/ChatGPT.app/Contents/Resources:/opt/homebrew/bin:/usr/local/bin:$PATH"
+fi
+if ! node -e "require('node:sqlite');process.exit(Number(process.versions.node.split('.')[0])<24?1:0)" 2>/dev/null; then
+  echo "Установите Node.js 24 для общих правил сделок"
+  exit 1
+fi
+default_port=8020
+if [[ "$LOXITO_DEMO" == 1 ]]; then default_port=8050; fi
+port=${LOXITO_PORT:-$default_port}
 url="http://loxito.localhost:$port"
 echo "Сайт  $url"
 echo "Администрирование  http://admin.loxito.localhost:$port"
