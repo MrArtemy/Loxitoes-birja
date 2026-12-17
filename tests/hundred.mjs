@@ -21,8 +21,13 @@ async function rejects(label, fn, code) {
 const env = {
   PRO_ENABLED: '1',
   PRO_RECURRING: '1',
-  YOO_SHOP_ID: '123456',
-  YOO_SECRET: 'local-fixture',
+  BANK_MERCHANT: '123456',
+  BANK_SERVICE: {
+    fetch: async () => {
+      throw Error('unexpected bank request')
+    },
+  },
+  BANK_PAY_ORIGIN: 'https://pay.example.org',
   PRO_ORIGIN: 'https://shop.example.org',
 }
 const DB = connect(':memory:'),
@@ -50,9 +55,9 @@ async function bank(path, body, key) {
       paid: false,
       test: false,
       metadata: body.metadata,
-      recipient: { account_id: env.YOO_SHOP_ID },
+      recipient: { account_id: env.BANK_MERCHANT },
       amount: body.amount,
-      confirmation: { confirmation_url: 'https://yoomoney.ru/pay/' + key },
+      confirmation: { confirmation_url: 'https://pay.example.org/pay/' + key },
     })
   if (failOnce) {
     failOnce = false
@@ -75,8 +80,8 @@ const notifications = (uid) =>
 // 1–10
 test('Без параметров приём отключён', billingReady({}), false)
 test('Нужен явный флаг включения', billingReady({ ...env, PRO_ENABLED: '0' }), false)
-test('Магазин без ключа отключён', billingReady({ ...env, YOO_SECRET: '' }), false)
-test('Неверный номер магазина отклонён', billingReady({ ...env, YOO_SHOP_ID: 'invalid' }), false)
+test('Без банковского подключения оплата закрыта', billingReady({ ...env, BANK_SERVICE: null }), false)
+test('Неверный номер магазина отклонён', billingReady({ ...env, BANK_MERCHANT: 'invalid' }), false)
 test(
   'Небезопасный адрес возврата отклонён',
   billingReady({ ...env, PRO_ORIGIN: 'http://localhost' }),
@@ -121,7 +126,7 @@ test(
 // 21–30
 const url = await service.begin(1, false),
   p1 = latest()
-test('Перенаправление ведёт на ЮMoney', url.url.startsWith('https://yoomoney.ru/'))
+test('Счёт ведёт на разрешённый адрес банка', url.url.startsWith('https://pay.example.org/'))
 test('Оплата в рублях', requests[0].body.amount.currency, 'RUB')
 test('Точная сумма в запросе', requests[0].body.amount.value, '490.00')
 test('Одностадийное списание', requests[0].body.capture)
@@ -235,9 +240,9 @@ await service.begin(7, false)
 test('После тайм-аута используется тот же ключ', requests.at(-1).key, key)
 test('Потерянный ответ не создаёт второй счёт', (await state(7)).history.length, 1)
 const p7 = latest()
-p7.confirmation.confirmation_url = 'https://yoomoney.ru.unknown.org/pay'
+p7.confirmation.confirmation_url = 'https://pay.example.org.unknown.org/pay'
 await rejects('Похожий посторонний домен запрещён', () => service.begin(7, false), 409)
-p7.confirmation.confirmation_url = 'http://yoomoney.ru/pay'
+p7.confirmation.confirmation_url = 'http://pay.example.org/pay'
 await rejects('Незашифрованный переход запрещён', () => service.begin(7, false), 409)
 // 81–90
 test('Лишние пробелы в поиске', normalize('  графика   сайта '), 'графика сайта')

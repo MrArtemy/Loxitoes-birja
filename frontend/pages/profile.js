@@ -185,6 +185,7 @@ async function proPanel() {
     if (subscription.active && user.pro !== 'on') setTimeout(update, 0)
   }
   const { active, until, ready, automatic, pending, history: payments } = subscription
+  if (!pending && dialog.querySelector('#bankLink')) dialog.close()
   const labels = {
     creating: 'Обрабатывается',
     pending: 'Ожидает оплаты',
@@ -197,6 +198,7 @@ async function proPanel() {
     (row) =>
       '<div class="payment"><small>' +
       date(row.created_ms, true) +
+      (row.ref ? ' · Счёт ' + esc(row.ref.slice(0, 8)) : '') +
       '</small><div class="row">' +
       labels[row.state] +
       '<b>' +
@@ -235,7 +237,15 @@ async function proPanel() {
 async function checkout(auto) {
   const result = await send('billing', { action: 'checkout', agree: true, price: 490, auto })
   if (result.url) {
-    location.assign(result.url)
+    modal(
+      'Счёт Loxito',
+      view('invoice', {
+        reference: esc(result.invoice.slice(0, 8)),
+        amount: rub(result.amount / 100),
+        bank: esc(result.url),
+      }),
+    )
+    await update()
     return
   }
   dialog.close()
@@ -244,7 +254,7 @@ async function checkout(auto) {
 actions.resumePayment = () => checkout(subscription.pendingAuto)
 actions.checkout = () => {
   const renewal = subscription.canRenew
-    ? '<label class="check"><input name="auto" type="checkbox">Сохранить способ оплаты в ЮKassa и автоматически продлевать Pro за 490 ₽ каждые 30 дней</label>'
+    ? '<label class="check"><input name="auto" type="checkbox">Сохранить способ оплаты в банке и автоматически продлевать Pro за 490 ₽ каждые 30 дней</label>'
     : ''
   modal('Подписка', view('checkout', { renewal }))
   const el = $('dialog form')
@@ -266,8 +276,12 @@ actions.stopRenew = async () => {
   await update()
 }
 actions.syncPayment = async () => {
-  await send('billing', { action: 'sync' })
+  const state = await send('billing', { action: 'sync' })
+  if (!state.pending && dialog.querySelector('#bankLink')) dialog.close()
   await update()
+  notice(
+    state.active ? 'Pro подключён' : state.pending ? 'Ждём подтверждения банка' : 'Платёж не завершён',
+  )
 }
 actions.pro = async (action) => {
   await send('pro', { action })

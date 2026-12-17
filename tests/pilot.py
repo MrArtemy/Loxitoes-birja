@@ -25,7 +25,10 @@ def run(browser):
         p = browser.new_page(viewport=dict(width=360, height=800))
         p.set_default_timeout(7000)
         p.on("pageerror", lambda e: errors.append(str(e)))
-        p.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+        p.on(
+            "console",
+            lambda msg: errors.append(msg.text) if msg.type == "error" else None,
+        )
         p.goto(url)
         p.get_by_text("Заказов пока нет", exact=True).wait_for()
         assert p.locator(".demo,.job,.idea").count() == 0
@@ -99,8 +102,25 @@ def run(browser):
 
     def billing_response(route):
         if route.request.method == "POST":
-            orders.append(route.request.post_data_json)
-        route.fulfill(json=dict(ready=True, canRenew=True, history=[], active=False))
+            if route.request.post_data_json["action"] == "checkout":
+                orders.append(route.request.post_data_json)
+                return route.fulfill(
+                    json=dict(
+                        url="https://pay.example.org/go",
+                        invoice="12345678-example",
+                        amount=49000,
+                    )
+                )
+            return route.fulfill(json=dict(active=True, pending=False))
+        route.fulfill(
+            json=dict(
+                ready=True,
+                pending=bool(orders),
+                canRenew=True,
+                history=[],
+                active=False,
+            )
+        )
 
     s.route("**/api/billing", billing_response)
     s.reload()
@@ -112,6 +132,10 @@ def run(browser):
     assert "30 дней" in s.inner_text("#paymentHint")
     assert s.evaluate("document.documentElement.scrollWidth <= innerWidth")
     click(s, "Перейти к оплате · 490 ₽")
+    assert s.get_attribute("#bankLink", "href") == "https://pay.example.org/go"
+    assert "12345678" in s.inner_text("dialog")
+    assert s.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    s.locator("dialog").get_by_role("button", name="Проверить статус").click()
     s.wait_for_selector("dialog", state="hidden")
     s.unroute_all(behavior="wait")
     s.close()

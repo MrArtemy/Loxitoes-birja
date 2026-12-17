@@ -7,19 +7,20 @@ const pendingSQL = "state IN ('creating','pending')"
 export function billingReady(env) {
   return Boolean(
     env.PRO_ENABLED === '1' &&
-      /^\d+$/.test(env.YOO_SHOP_ID || '') &&
-      env.YOO_SECRET &&
+      /^\d+$/.test(env.BANK_MERCHANT || '') &&
+      typeof env.BANK_SERVICE?.fetch === 'function' &&
+      /^https:\/\/[a-z\d.-]+$/i.test(env.BANK_PAY_ORIGIN || '') &&
       /^https:\/\/[a-z\d.-]+$/i.test(env.PRO_ORIGIN || ''),
   )
 }
 export function gateway(env) {
   return async function payment(path, request, key) {
-    const headers = { Authorization: 'Basic ' + btoa(env.YOO_SHOP_ID + ':' + env.YOO_SECRET) }
+    const headers = { 'X-Merchant': env.BANK_MERCHANT }
     if (request) {
       headers['Idempotence-Key'] = key
       headers['Content-Type'] = 'application/json'
     }
-    const resp = await fetch('https://api.yookassa.ru/v3/payments' + path, {
+    const resp = await env.BANK_SERVICE.fetch('https://bank.internal/invoices' + path, {
       method: request ? 'POST' : 'GET',
       headers,
       body: request ? JSON.stringify(request) : undefined,
@@ -44,7 +45,7 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
       now = clock()
     const current = await open(uid)
     const history = await rows(
-      'SELECT state,created_ms,amount,paid_ms,refunded,renewal FROM charges WHERE uid=? ORDER BY created_ms DESC LIMIT 10',
+      'SELECT ref,state,created_ms,amount,paid_ms,refunded,renewal FROM charges WHERE uid=? ORDER BY created_ms DESC LIMIT 10',
       uid,
     )
     return {
@@ -72,6 +73,17 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
     ])
     return status(uid)
   }
+  function checkInvoice(p, ref, amount) {
+    check(
+      p.metadata?.order === ref &&
+        p.recipient?.account_id === env.BANK_MERCHANT &&
+        p.test === false &&
+        p.amount?.currency === 'RUB' &&
+        p.amount.value === (amount / 100).toFixed(2),
+      'Платёж не прошёл проверку',
+      409,
+    )
+  }
   // Ни возврат браузера, ни данные webhook не являются доказательством оплаты.
   async function verify(ref, candidate) {
     const charge = await byRef(ref)
@@ -79,16 +91,8 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
     const id = charge.provider_id || candidate
     if (!id) return
     const p = await provider('/' + encodeURIComponent(id))
-    check(
-      p.id === id &&
-        p.metadata?.order === ref &&
-        p.recipient?.account_id === env.YOO_SHOP_ID &&
-        p.test === false &&
-        p.amount?.currency === 'RUB' &&
-        p.amount.value === (charge.amount / 100).toFixed(2),
-      'Платёж не прошёл проверку',
-      409,
-    )
+    check(p.id === id, 'Неверный номер платежа', 409)
+    checkInvoice(p, ref, charge.amount)
     // Вебхук мог опередить ответ на создание счёта или прийти после обрыва связи.
     if (!charge.provider_id) {
       await run(
@@ -234,6 +238,7 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
       if (row.recurring) body.save_payment_method = true
     }
     const p = await provider('', body, row.ref)
+    checkInvoice(p, row.ref, row.amount)
     check(
       typeof p.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(p.id),
       'Не получен номер платежа',
@@ -293,6 +298,8 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
       ? await provider('/' + encodeURIComponent(row.provider_id))
       : await create(row)
     if (!p) return {}
+    if (row.provider_id) check(p.id === row.provider_id, 'Неверный номер платежа', 409)
+    checkInvoice(p, row.ref, row.amount)
     if (p.status !== 'pending') {
       await verify(row.ref)
       return status(uid)
@@ -304,13 +311,13 @@ export function billing(db, env, provider = gateway(env), clock = Date.now) {
     } catch {}
     check(
       target?.protocol === 'https:' &&
-        /^(?:[\w-]+\.)*(?:yoomoney|yookassa)\.ru$/.test(target.hostname) &&
+        target.origin === env.BANK_PAY_ORIGIN &&
         !target.username &&
         !target.password,
       'Ожидаем подтверждения оплаты',
       409,
     )
-    return { url: target.href }
+    return { url: target.href, invoice: row.ref, amount: row.amount }
   }
   async function sync(uid) {
     const current = await open(uid)

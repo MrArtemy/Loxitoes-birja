@@ -12,14 +12,22 @@ const env = {
   DB,
   PRO_ENABLED: '1',
   PRO_RECURRING: '1',
-  YOO_SHOP_ID: '123456',
-  YOO_SECRET: 'local-fixture',
+  BANK_MERCHANT: '123456',
+  BANK_SERVICE: {
+    fetch: async () => {
+      throw Error('unexpected bank request')
+    },
+  },
+  BANK_PAY_ORIGIN: 'https://pay.example.org',
   PRO_ORIGIN: origin,
 }
 const ledger = new Map()
-globalThis.fetch = async (url, options) => {
-  const base = 'https://api.yookassa.ru/v3/payments'
-  assert.equal(options.headers.Authorization, 'Basic ' + btoa(env.YOO_SHOP_ID + ':' + env.YOO_SECRET))
+globalThis.fetch = async () => {
+  throw Error('unexpected public network call')
+}
+env.BANK_SERVICE.fetch = async (url, options) => {
+  const base = 'https://bank.internal/invoices'
+  assert.equal(options.headers['X-Merchant'], env.BANK_MERCHANT)
   if (options.method === 'POST') {
     assert.equal(url, base)
     const { amount, metadata, payment_method_id } = JSON.parse(options.body)
@@ -30,11 +38,11 @@ globalThis.fetch = async (url, options) => {
       id,
       amount,
       metadata,
-      recipient: { account_id: env.YOO_SHOP_ID },
+      recipient: { account_id: env.BANK_MERCHANT },
       status: payment_method_id ? 'succeeded' : 'pending',
       paid: !!payment_method_id,
       test: false,
-      confirmation: { confirmation_url: 'https://yoomoney.ru/pay' },
+      confirmation: { confirmation_url: 'https://pay.example.org/pay' },
       payment_method: { id: 'saved', saved: true },
     }
     ledger.set(id, p)
@@ -70,9 +78,14 @@ await call('/register', {
 const path = '/api/billing'
 assert.equal(
   (await call(path, { action: 'checkout', agree: true, price: 490, auto: true })).url,
-  'https://yoomoney.ru/pay',
+  'https://pay.example.org/pay',
 )
 const p = [...ledger.values()][0]
+const again = await call(path, { action: 'checkout', agree: true, price: 490, auto: true })
+assert.equal(again.invoice, p.metadata.order)
+assert.equal(again.amount, 49000)
+assert.equal((await call(path)).history[0].ref, again.invoice)
+assert.equal(ledger.size, 1)
 const event = { event: 'payment.succeeded', object: { id: p.id } }
 await call('/payments/webhook', event)
 assert.equal((await call(path)).active, false)

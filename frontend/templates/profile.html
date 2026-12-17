@@ -75,7 +75,7 @@
   {{renewal}}
   <p id="paymentHint">Разовый платёж. Следующих списаний не будет.</p>
   <button class="primary">Перейти к оплате · 490 ₽</button>
-  <small>Реквизиты карты вводятся на странице ЮKassa. Доступ откроется после подтверждения платежа.</small>
+  <small>Подтвердите оплату в банке. После подтверждения Pro включится автоматически.</small>
  </form>
 </template>
 <template id="tpl-accountTools">
@@ -122,4 +122,13 @@
   <small>Раундов правок · {{rounds}}. Условия получит только выбранный специалист. Оплата напрямую, без резервирования.</small>
   <button class="primary">Отправить предложение</button>
  </form>
+</template>
+<template id="tpl-invoice">
+  <section class="stack">
+    <small>№ {{reference}}</small>
+    <div class="row"><b>Loxito Pro · 30 дней</b><strong>{{amount}}</strong></div>
+    <p>Подтвердите оплату в банке. Если деньги уже списаны, проверьте статус этого счёта.</p>
+    <a class="button primary" id="bankLink" rel="noreferrer" href="{{bank}}">Открыть банк</a>
+    <button data-action="syncPayment">Проверить статус</button>
+  </section>
 </template>
